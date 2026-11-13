@@ -147,3 +147,62 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
   파이프와 CI가 프롬프트에서 멈추지 않게 하려는 것이다. `--no-interactive`는 에러와 후보 목록만 출력하고 1로 끝난다.
   `--auto-fix`는 1순위 후보가 차원 일치면 적용하고 `auto-fix: 'velocty' -> 'velocity' (line 8, col 14)` 한 줄만 출력하며,
   아니면 `--no-interactive`와 같다.
+
+## 9. TAC (M5, `physic/ir/tac.py`, `physic/ir/interp.py`)
+
+- **단위는 여기서 사라진다.** checker가 단위 변환을 모두 `Convert` 노드로 명시해 두었기 때문에 TAC는 단위를 몰라도 된다.
+  값은 `int`(int64)와 `dec`(decimal) 둘뿐이다. 단위는 `print`의 출력 문자열(`print v "m/s"`)로만 남는다.
+- **명령 집합**: `x = y`(Copy), `t = a op b`(Bin, `+ - * /`, kind `int`|`dec`), `t = - a`(Neg), `t = itod i`(IntToDec),
+  `t = min a, b`(Min, 유효숫자용), `t = call sf_add(...)`(Call), `t = xs[i]`/`xs[i] = t`(Load/Store), `L1:`, `goto L1`,
+  `ifFalse a op b goto L`(IfFalse, op는 비교), `print v [sf=s] ["단위"]`, `return v`. 피연산자는 변수·임시 이름,
+  정수 상수, decimal 상수 `(coef, exp)`(지수 없이 출력, `(1000, -1)` → `100.0`).
+- **함수 하나 = 변수표 + 평평한 명령 목록.** 변수표는 이름 → (kind, 배열 크기)이고 사용자 변수, 임시(`t1`...), sf 변수를
+  모두 담는다. `--emit=tac`은 머리에 사용자 변수와 sf 변수만 kind별(`dec` 줄, `int` 줄)로 선언 순서대로 보인다.
+- **Convert 내리기**: factor = p/q(정확한 분수)이면 `t = x * p`(p ≠ 1일 때), `t' = t / q`(q ≠ 1일 때). 분자를 먼저 곱하고
+  분모로 나눈다. 상수는 정확한 decimal 상수라서 반올림은 `/ q` 한 번에서만 생긴다. 예: km → m는 `t2 = trip * 1000`,
+  km/h → m/s는 `* 5` 후 `/ 18`. int 식을 감싼 Convert는 `itod` 먼저.
+- **int와 dec 혼합**(`total * i`, `i * 1.5`)은 int 쪽을 `itod`로 바꾼다. int 상수는 바로 decimal 상수로 바꾼다.
+- **임시와 복사**: 복합 식은 매번 새 임시를 만들고, 변수에 대입할 때도 `t1 = d / t; v = t1`처럼 복사를 남긴다.
+  리터럴·변수 초기화는 바로 복사(`d = 100.0`). 복사 전파·상수 접기는 M8 최적화가 한다. 단계를 나눠 두면 TAC 생성은
+  단순하고, 최적화 효과를 `--emit=tac`과 `--emit=opt-tac` 비교로 보일 수 있다.
+- **임시와 레이블 번호**는 만든 순서대로 `t1, t2, ...`, `L1, L2, ...`. sf 코드는 t 번호를 쓰지 않는다(아래).
+- **제어 흐름**: 교과서 패턴. `while`은 `L_start: ifFalse cond goto L_end; body; goto L_start; L_end:`,
+  `if`는 `ifFalse cond goto L_end; then; L_end:`, `if/else`는 `ifFalse cond goto L_else; then; goto L_end; L_else: else; L_end:`.
+  조건이 비교가 아닌 int 식이면 `ifFalse c != 0 goto L`. 비교의 kind는 한쪽이라도 dec면 dec(int 쪽은 `itod`).
+  비교를 값으로 쓰면(`int b = x < y;`) `t = 0; ifFalse x < y goto L; t = 1; L:`.
+- **가리기(shadowing)**: 함수 안에서 이미 쓴 이름을 다시 선언하면 `a.2`, `a.3`, ...으로 바꾼다. `.`은 소스 식별자에
+  올 수 없어서 충돌이 없다. sf 변수는 `a.2_sf`. 형제 블록의 같은 이름도 바꾼다(kind가 다를 수 있어서). 임시 이름(`t1`)이나
+  다른 변수의 sf 이름(`d_sf`)과 겹치는 사용자 이름도 같은 방식으로 바꾼다.
+- **미초기화**: 스칼라는 `x = 0`(int·dec)과 `x_sf = 99`(정확)를 명시적으로 넣는다. 배열은 명령 없이 코드 생성이 0으로
+  채운다. `xs_sf` 배열만 99로 채워야 해서 변수표에 채움 값을 두고 `xs_sf[3]=99`로 보인다. 배열은 함수 시작에 한 번만 채운다.
+- `return`이 맨 끝에 없으면 `return 0`을 붙인다.
+
+### 유효숫자 코드 (`--sigfigs=on`일 때만)
+
+- `--sigfigs=off`면 sf 명령도 `*_sf` 변수도 만들지 않는다.
+- **EXACT = 99.** 7절의 "무한대"를 런타임 int로 표현한 값이다. 최대 precision 18보다 크므로 `min`에서 이기지 않고,
+  `sf_add`에서 정확한 피연산자의 lsd = msd − 99 + 1은 실제 자리보다 훨씬 아래라서 결과를 정하지 않는다. 결과 개수는
+  [1, 99]로 자른다. 출력하면 그냥 `99`.
+- **기호 sf → 피연산자**: `Const(n)` → `n`, EXACT → `99`, `Var("d")` → `d_sf`(가린 이름이면 `d.2_sf`),
+  `Var("xs[]")` → 원소 Load와 같은 인덱스로 `t1_sf = xs_sf[i]`, `min(...)` → `Min` 명령 사슬,
+  `sf_add(l, r)` → `t3_sf = call sf_add(a, a_sf, b, b_sf, t3)`(a, b, t3는 그 `+ -` 노드의 값 피연산자).
+  Convert는 개수를 유지하므로 `d + trip`의 오른쪽은 변환된 값 `t2`와 `trip_sf`를 넘긴다(값은 크기, 개수는 원래 변수).
+- **sf 이름**: 임시 `t3`의 sf는 `t3_sf`, 변수 `d`는 `d_sf`. 새 t 번호를 쓰지 않으므로 sf를 켜도 끄도 값 코드의
+  임시 번호가 같다(`example_off`와 `example_on`의 t1~t6이 같음).
+- **언제 내보내나**: 문장의 값이 쓰이는 곳(대입, 배열 저장, print)에서 필요한 만큼만, 변수에 복사하기 전에 낸다.
+  `s = s + 4.0`에서 `sf_add`가 이전 `s`를 읽어야 하므로 순서가 중요하다. 비교식 안의 sf는 쓰이지 않으니 만들지 않는다.
+  대입 뒤에 `x_sf = <sf>`(이미 `x_sf`면 생략), 배열 저장은 `xs_sf[i] = <sf>`.
+
+### TAC 인터프리터 (테스트 기준)
+
+- `run(func, precision=14)`은 프로그램의 stdout을 돌려준다. 이후 최적화(M8)와 코드 생성(M6)의 결과를 이 출력과 비교한다.
+- dec는 Python `Decimal`, `Context(prec=precision, rounding=ROUND_HALF_EVEN)`(0절 결정). 상수는 Python 리터럴처럼
+  만들 때 반올림하지 않는다. 그래서 테스트가 같은 계산을 Python `decimal`로 직접 해서 비교할 수 있다.
+- int는 int64 C 의미: 나눗셈은 0 쪽으로 버림(`-7 / 2 == -3`), 넘치면 2의 보수로 감김. 0으로 나누면 int·dec 모두 런타임 에러.
+- `--sigfigs=off` 출력: dec는 `format(v, 'f')`(지수 표기 없이), 뒤에 공백과 단위(무차원·int는 단위 없음). print 하나가 한 줄.
+- `Min`과 `sf_add`(7절의 lsd 규칙, msd(0) = 0)도 실행한다. 유효숫자 출력은 M7이라 sigfigs 모드의 print는 아직
+  `NotImplementedError`이고, 테스트는 `run_vars()`로 최종 sf 값을 확인한다(예제의 `v_sf == 3`, `total_sf == 2`).
+
+### 한계
+
+- 배열 인덱스 범위 검사가 없다(C와 같음). 인터프리터는 Python 리스트라 범위 밖이면 예외이거나 음수 인덱스가 뒤에서 읽힌다.

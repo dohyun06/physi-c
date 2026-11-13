@@ -1,0 +1,14 @@
+func main
+  dec a, a.2
+  int a_sf, a.2_sf, a.3
+  a = 1.0
+  a_sf = 2
+  t1 = a + 2.0
+  t1_sf = call sf_add(a, a_sf, 2.0, 2, t1)
+  a.2 = t1
+  a.2_sf = t1_sf
+  print a.2 sf=a.2_sf "m"
+  a.3 = 3
+  print a.3
+  print a sf=a_sf "m"
+  return 0

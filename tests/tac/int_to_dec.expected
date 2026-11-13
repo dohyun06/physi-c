@@ -1,0 +1,21 @@
+func main
+  dec r, total, x, y
+  int i, r_sf, total_sf, x_sf, y_sf
+  i = 4
+  t1 = itod i
+  r = t1
+  r_sf = 99
+  total = 2.50
+  total_sf = 3
+  t2 = itod i
+  t3 = total * t2
+  x = t3
+  x_sf = total_sf
+  t4 = itod i
+  t5 = t4 * 1.5
+  y = t5
+  y_sf = 2
+  print r sf=r_sf
+  print x sf=x_sf "m"
+  print y sf=y_sf
+  return 0

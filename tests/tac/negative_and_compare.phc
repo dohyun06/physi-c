@@ -1,0 +1,11 @@
+// args: --sigfigs=off
+int main() {
+    [m] d = -120.0;
+    [km] k = 0.1;
+    if (-d > k) {
+        print(-d);
+    }
+    int big = 1.0 < k;
+    print(big);
+    return 0;
+}

@@ -1,0 +1,12 @@
+int main() {
+    int i = 5;
+    [m] d = 1.0;
+    if (i > 3) {
+        d = d * 2.0;
+    } else {
+        d = 0.5;
+    }
+    if (i) print(i);
+    print(d);
+    return 0;
+}

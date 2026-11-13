@@ -1,0 +1,8 @@
+int main() {
+    int n;
+    [s] t;
+    [s] ts[4];
+    t = t + 1.5;
+    print(n);
+    print(t);
+}

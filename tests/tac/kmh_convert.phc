@@ -1,0 +1,6 @@
+// args: --sigfigs=off
+int main() {
+    [km/h] a = 72.0;
+    [m/s] b = a;
+    print(b);
+}

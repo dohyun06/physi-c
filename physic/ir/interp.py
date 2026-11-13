@@ -1,0 +1,115 @@
+"""TAC interpreter: the test oracle for later phases (optimizer, codegen).
+
+dec values are Python Decimals in Context(prec=precision, ROUND_HALF_EVEN), so a run can be
+checked against the same computation in Python decimal. int values are int64 with C semantics.
+"""
+
+import io
+import operator
+from decimal import ROUND_HALF_EVEN, Context, Decimal
+
+from . import tac as T
+
+INT64 = 2**64
+CMP = {"<": operator.lt, ">": operator.gt, "<=": operator.le, ">=": operator.ge,
+       "==": operator.eq, "!=": operator.ne}
+
+
+class TacRuntimeError(Exception):
+    pass
+
+
+def _wrap(n):
+    """int64 two's-complement wraparound."""
+    n %= INT64
+    return n - INT64 if n >= 2**63 else n
+
+
+def _msd(x):
+    return x.adjusted() if x != 0 else 0
+
+
+def sf_add(a, a_n, b, b_n, r):
+    """Sig figs of r = a ± b: keep the higher last significant digit, lsd(x, n) = msd(x) - n + 1."""
+    lsd = max(_msd(a) - a_n + 1, _msd(b) - b_n + 1)
+    return max(1, min(T.SF_EXACT, _msd(r) - lsd + 1))
+
+
+def _execute(func, precision, sigfigs, out):
+    ctx = Context(prec=precision, rounding=ROUND_HALF_EVEN)
+    env = {}
+    for name, v in func.vars.items():
+        zero = Decimal(0) if v.kind == "dec" else 0
+        env[name] = zero if v.size is None else [v.init if v.kind == "int" else zero] * v.size
+
+    def val(op):
+        if isinstance(op, T.IntConst):
+            return op.value
+        if isinstance(op, T.DecConst):
+            return op.value     # exact, like a Python Decimal literal
+        return env[op]
+
+    def arith(op, a, b, kind):
+        if kind == "int":
+            if op == "/":
+                if b == 0:
+                    raise TacRuntimeError("runtime error: integer division by zero")
+                q = abs(a) // abs(b)          # C truncates toward zero
+                return _wrap(q if (a < 0) == (b < 0) else -q)
+            return _wrap({"+": a + b, "-": a - b, "*": a * b}[op])
+        if op == "/" and b == 0:
+            raise TacRuntimeError("runtime error: decimal division by zero")
+        return {"+": ctx.add, "-": ctx.subtract, "*": ctx.multiply, "/": ctx.divide}[op](a, b)
+
+    labels = {ins.name: i for i, ins in enumerate(func.code) if isinstance(ins, T.Label)}
+    pc = 0
+    while pc < len(func.code):
+        ins = func.code[pc]
+        pc += 1
+        if isinstance(ins, T.Copy):
+            env[ins.dst] = val(ins.src)
+        elif isinstance(ins, T.Bin):
+            env[ins.dst] = arith(ins.op, val(ins.a), val(ins.b), ins.kind)
+        elif isinstance(ins, T.Neg):
+            env[ins.dst] = ctx.minus(val(ins.a)) if ins.kind == "dec" else _wrap(-val(ins.a))
+        elif isinstance(ins, T.IntToDec):
+            env[ins.dst] = Decimal(val(ins.src))
+        elif isinstance(ins, T.Min):
+            env[ins.dst] = min(val(ins.a), val(ins.b))
+        elif isinstance(ins, T.Call):
+            if ins.func != "sf_add":
+                raise TacRuntimeError(f"unknown function {ins.func}")
+            env[ins.dst] = sf_add(*map(val, ins.args))
+        elif isinstance(ins, T.Load):
+            env[ins.dst] = env[ins.array][val(ins.index)]
+        elif isinstance(ins, T.Store):
+            env[ins.array][val(ins.index)] = val(ins.src)
+        elif isinstance(ins, T.Goto):
+            pc = labels[ins.label]
+        elif isinstance(ins, T.IfFalse):
+            if not CMP[ins.op](val(ins.a), val(ins.b)):
+                pc = labels[ins.label]
+        elif isinstance(ins, T.Print):
+            if out is None:
+                continue
+            if sigfigs:
+                raise NotImplementedError("printing with significant figures is M7")
+            v = val(ins.value)
+            text = format(v, "f") if ins.kind == "dec" else str(v)
+            out.write(text + (f" {ins.unit}" if ins.unit else "") + "\n")
+        elif isinstance(ins, T.Return):
+            break
+        # Label: nothing to do
+    return env
+
+
+def run(func, precision=14, sigfigs=False):
+    """Execute and return the program's stdout."""
+    out = io.StringIO()
+    _execute(func, precision, sigfigs, out)
+    return out.getvalue()
+
+
+def run_vars(func, precision=14):
+    """Execute without printing and return the final variables (sf values included)."""
+    return _execute(func, precision, True, None)

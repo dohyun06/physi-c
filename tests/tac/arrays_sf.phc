@@ -1,0 +1,10 @@
+int main() {
+    [m] xs[2];
+    [m] d = 1.50;
+    xs[0] = d;
+    xs[1] = 2.0;
+    int i = 1;
+    [m^2] a = xs[i] * xs[0];
+    print(a);
+    return 0;
+}

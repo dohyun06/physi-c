@@ -1,0 +1,13 @@
+int main() {
+    [m] a = 1.0;
+    {
+        [m] a = a + 2.0;
+        print(a);
+    }
+    {
+        int a = 3;
+        print(a);
+    }
+    print(a);
+    return 0;
+}

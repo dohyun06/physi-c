@@ -5,6 +5,7 @@ import sys
 
 from . import ast_nodes, lexer_parser
 from .errors import CompileError
+from .ir import tac
 from .semantic import sigfigs, typo
 
 EMITS = ["tokens", "ast", "typed-ast", "tac", "opt-tac", "asm"]
@@ -48,6 +49,11 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin
         print(w.format(source), file=err)
     if args.emit == "typed-ast":
         print(ast_nodes.dump(program), file=out)
+        return 0
+
+    func = tac.build(program, sigfigs=args.sigfigs == "on")
+    if args.emit == "tac":
+        print(func, file=out)
         return 0
 
     raise CompileError("Error", f"phase '{args.emit or 'codegen'}' is not implemented yet")

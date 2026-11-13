@@ -1,0 +1,20 @@
+func main
+  dec xs[2], d, a
+  int xs_sf[2]=99, d_sf, i, a_sf
+  d = 1.50
+  d_sf = 3
+  xs[0] = d
+  xs_sf[0] = d_sf
+  xs[1] = 2.0
+  xs_sf[1] = 2
+  i = 1
+  t1 = xs[i]
+  t2 = xs[0]
+  t3 = t1 * t2
+  t1_sf = xs_sf[i]
+  t2_sf = xs_sf[0]
+  t3_sf = min t1_sf, t2_sf
+  a = t3
+  a_sf = t3_sf
+  print a sf=a_sf "m^2"
+  return 0

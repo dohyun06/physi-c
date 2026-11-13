@@ -1,0 +1,11 @@
+int main() {
+    int i = 4;
+    [1] r = i;
+    [m] total = 2.50;
+    [m] x = total * i;
+    auto y = i * 1.5;
+    print(r);
+    print(x);
+    print(y);
+    return 0;
+}

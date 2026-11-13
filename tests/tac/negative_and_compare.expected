@@ -1,0 +1,19 @@
+func main
+  dec d, k
+  int big
+  t1 = - 120.0
+  d = t1
+  k = 0.1
+  t2 = - d
+  t3 = k * 1000
+  ifFalse t2 > t3 goto L1
+  t4 = - d
+  print t4 "m"
+L1:
+  t5 = 0
+  ifFalse 1.0 < k goto L2
+  t5 = 1
+L2:
+  big = t5
+  print big
+  return 0

@@ -1,0 +1,10 @@
+int main() {
+    [m] s = 0.5;
+    int i = 0;
+    while (i < 3) {
+        s = s + 4.0;
+        i = i + 1;
+    }
+    print(s);
+    return 0;
+}

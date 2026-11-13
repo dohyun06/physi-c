@@ -1,0 +1,13 @@
+func main
+  dec t, ts[4]
+  int n, t_sf, ts_sf[4]=99
+  n = 0
+  t = 0
+  t_sf = 99
+  t1 = t + 1.5
+  t1_sf = call sf_add(t, t_sf, 1.5, 2, t1)
+  t = t1
+  t_sf = t1_sf
+  print n
+  print t sf=t_sf "s"
+  return 0

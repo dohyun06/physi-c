@@ -1,0 +1,25 @@
+func main
+  dec d, t, trip, g, v, total, xs[3]
+  int i
+  d = 100.0
+  t = 9.80
+  trip = 2.5
+  g = 9.81
+  t1 = d / t
+  v = t1
+  t2 = trip * 1000
+  t3 = d + t2
+  total = t3
+  i = 0
+L1:
+  ifFalse i < 3 goto L2
+  t4 = itod i
+  t5 = total * t4
+  xs[i] = t5
+  t6 = i + 1
+  i = t6
+  goto L1
+L2:
+  print v "m/s"
+  print total "m"
+  return 0
