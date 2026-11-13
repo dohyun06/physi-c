@@ -160,7 +160,8 @@ def _ask(options, stdin, err):
         if not line:
             return None
         text = line.strip()
-        if text.isdigit() and int(text) <= len(options):
+        # isdecimal, not isdigit: '²' is a digit but int() rejects it
+        if text.isdecimal() and int(text) <= len(options):
             return options[int(text) - 1] if int(text) else None
 
 
@@ -192,12 +193,15 @@ def check_with_fixes(program, args, source, stdin, err):
         mode = "interactive"
     pristine = copy.deepcopy(program)   # the checker mutates the AST (ty, Convert nodes)
     fixes = []
-    for _ in range(MAX_ROUNDS):
+    # one more round than fixes, so the check after the last allowed fix still runs
+    for _ in range(MAX_ROUNDS + 1):
         try:
             return checker.check(apply_fixes(pristine, fixes))
         except CompileError as e:
             if getattr(e, "typo", None) is None:
                 raise
+            if len(fixes) == MAX_ROUNDS:
+                break
             options = rank(pristine, fixes, e)
             if not options:
                 raise

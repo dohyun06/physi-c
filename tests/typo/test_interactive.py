@@ -55,3 +55,26 @@ def test_eof_aborts():
 def test_pick_mismatch_reports_its_error():
     code, _, err = run("2\n")
     assert code == 1 and "UnitError(line 6, col 5): cannot assign m*s to m" in err
+
+
+def test_superscript_digit_reprompts_instead_of_crashing():
+    # '²'.isdigit() is True but int('²') raises
+    code, _, err = run("²\n1\n")
+    assert code == 0 and err.count("> ") == 2
+
+
+def _repeated_typo(tmp_path, n):
+    src = tmp_path / "many.phc"
+    src.write_text("int main() {\n    int velocity = 1;\n" + "    print(velocty);\n" * n + "    return 0;\n}\n")
+    out, err = io.StringIO(), io.StringIO()
+    return main([str(src), "--emit=typed-ast", "--auto-fix"], out, err), err.getvalue()
+
+
+def test_twenty_fixes_are_allowed(tmp_path):
+    code, err = _repeated_typo(tmp_path, 20)
+    assert code == 0 and err.count("auto-fix:") == 20
+
+
+def test_twenty_one_fixes_give_up(tmp_path):
+    code, err = _repeated_typo(tmp_path, 21)
+    assert code == 1 and "gave up after 20 typo fixes" in err
