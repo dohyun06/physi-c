@@ -6,12 +6,17 @@ import copy
 
 from . import algebra, constprop, copyprop, dce
 
+# Every pass preserves meaning, so stopping early is still correct; the cap only guards
+# against two passes undoing each other forever.
+MAX_ROUNDS = 50
+
 
 def optimize(func, precision):
     """An optimized copy of func; folding uses --precision, so it is part of the input."""
     func = copy.deepcopy(func)
-    while True:
+    for _ in range(MAX_ROUNDS):
         before = str(func)
         func = dce.run(copyprop.run(algebra.run(constprop.run(func, precision))))
         if str(func) == before:
-            return func
+            break
+    return func
