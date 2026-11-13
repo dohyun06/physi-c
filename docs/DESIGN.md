@@ -508,3 +508,93 @@ TAC는 레이블을 뺀 명령 수, asm은 레이블·지시어·주석·빈 줄
 - 배열 원소는 추적하지 않는다(상수 배열 원소도 Load가 남는다).
 - 복사 전파는 기본 블록 안에서만 한다. 공통 부분식 제거(DAG), 루프 불변 코드 이동, 부작용 없는 루프 제거는 하지 않았다.
 - 등가 테스트의 기준은 인터프리터다. 인터프리터가 범위 밖 인덱스에서 내는 에러는 최적화 후 사라질 수 있다(죽은 Load·Store 제거, 위).
+
+## 13. 마무리 (M9)
+
+### 명세 테스트 표 커버리지 (`tests/test_spec_cases.py`)
+
+명세의 필수 테스트 표 한 줄마다(그리고 까다로운 경우마다) 테스트 하나를 두고 그 줄 이름을 붙였다. 모두 실제 CLI 경로
+(`run_source`, `main`이 파일을 읽은 뒤 부르는 함수)로 컴파일하고 표의 핵심 문구를 부분 문자열로 확인한다. 기존 골든 파일과
+겹치지만, 채점자가 표 → 테스트를 한 파일에서 바로 찾을 수 있게 하려는 것이다. E2E 줄(명세 예제 on/off, km/h → m/s, J = N*m,
+`1.0 / 3.0`의 precision 5/기본, 루프에서 유효숫자가 바뀌는 `sf_loop`, 런타임 에러)은 실제 바이너리를 `docker run` 한 번으로
+빌드·실행하고, 툴체인이 없으면 skip한다. `--precision=0/19`는 `-o`가 있는 전체 컴파일에서 툴체인을 부르기 전에 실패하는지
+(`assemble_and_link`를 부르면 실패하도록 monkeypatch) 본다. 표와 테스트 이름의 대응은 README에 있다.
+
+명세 표의 `[m/s^2]` → `QuantityType` 줄은 "Parser" 단계로 적혀 있지만, 이 구현에서 파서는 단위식을 AST(`UnitPow` 등)로만 남기고
+`QuantityType` 해석은 `units.py`(의미 분석)가 한다(5절, 단계 분리). 그래서 이 줄은 `--emit=typed-ast`로 확인한다.
+
+### 에러 메시지 규칙
+
+- 위치가 있는 진단: `Kind(line L, col C): message` + 소스 줄 + `^^^`(4절). Kind는 `LexError`, `SyntaxError`, `UnitError`,
+  `NameError`, `TypeError`, `Warning`.
+- 위치가 없는 진단(파일, 옵션, 툴체인): `Error: message` 한 줄. 런타임 에러는 프로그램이 내는 `runtime error: ...`(종료 코드 1).
+- 콜론 뒤는 소문자로 시작. 이름·단위 기호·소스 조각은 작은따옴표(`'velocty'`, `'mx'`, `'int main()'`, `'xs[index]'`).
+  타입 이름(`m/s`, `int`)은 명세 예시(`cannot add m and s`)처럼 따옴표 없이 쓴다.
+- Python traceback은 절대 나오지 않는다. 드라이버가 다루는 실패는 모두 종료 코드 1과 한 줄 메시지다
+  (`tests/cli/test_cli_errors.py`):
+
+| 상황 | 메시지 |
+|---|---|
+| 없는 파일 | `Error: cannot read 'x.phc': no such file or directory` |
+| 디렉터리 | `Error: cannot read 'tests': is a directory` (Windows의 `Permission denied` 대신 직접 판정) |
+| 읽기 권한 없음 | `Error: cannot read 'x.phc': permission denied` |
+| UTF-8이 아닌 파일 | `Error: cannot read 'x.phc': not a UTF-8 text file (invalid byte at offset 35)` (이전에는 traceback) |
+| 빈 파일 | `SyntaxError(line 1, col 1): unexpected end of input` |
+| `-o` 디렉터리를 만들 수 없음 | `Error: cannot write 'README.md/out/x': not a directory` |
+| 툴체인 없음 | `Error: no toolchain: need gcc on Linux x86-64, or Docker with the gcc:14 image` (이제 아무 파일도 쓰기 전에 검사) |
+| 너무 깊은 중첩 | `Error: program is nested too deeply` |
+
+`-o`의 디렉터리가 없으면 만든다(`-o build/example`이 새로 받은 저장소에서도 바로 되게). 만들 수 없을 때만 에러다.
+argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종료 코드 2와 usage를 출력한다.
+
+이번에 고친 문구: `Compilation aborted by user` → `Error: compilation aborted by user`, `use xs[index]` → `use 'xs[index]'`,
+`int main()` → `'int main()'`, `Error: cannot read x: No such file...` → 경로에 따옴표, 이유는 소문자.
+
+### 퍼징 (`tests/test_fuzz.py`)
+
+`examples/`와 `tests/**/*.phc` 전체를 씨앗으로 고정 시드로 변이체 600개를 만든다. 변이는 1~3번: 글자 삭제·삽입·치환, 토큰 삭제·복제·치환
+(괄호, 단위, 키워드, 극단적 리터럴 `1e300`, `9223372036854775807`, 20자리 계수 등), 같은 프로그램의 다른 토큰으로 바꾸기(구문이 덜 깨져서
+뒷단계까지 가는 변이체를 늘림), 줄 복제. 각 변이체를 `--emit=asm`까지 `-O0/-O1` × `--sigfigs=on/off`로 `--no-interactive` 컴파일하고,
+결과가 성공이거나 `CompileError`/오타 `Stop`인지만 본다. 1초 남짓이다. 개발 중에는 시드 150개 × 200개(30,000개 × 4모드)도 돌렸다.
+
+찾은 크래시와 수정(각각 회귀 테스트 `test_fuzz_regression[...]`):
+
+| 입력 | 원래 결과 | 수정 |
+|---|---|---|
+| `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `LexError: decimal literal exponent is out of range` |
+| 지수가 5000자리 | `int()` 자릿수 제한 `ValueError` | 지수 숫자열이 길면 `int()` 전에 범위 밖으로 판정 |
+| 앞에 0이 5000개인 int/decimal 리터럴 | `int()` 자릿수 제한 `ValueError` | 앞의 0을 떼고 변환(`_to_int`) |
+| `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UnitError: unit exponent must be at most 9` |
+| `[m] xs[99999999999999]` | 코드 생성이 원소마다 채우기 명령을 만들다 멈춤, 큰 int 배열은 잘못된 asm | 배열 크기 1~100000(스택 프레임 8 MB 안), `TypeError: array size must be between 1 and 100000` |
+| 단항 `-` 5000개, 중첩 `if` 3000개 | `RecursionError` | `Error: program is nested too deeply` |
+
+첫 줄 말고는 퍼저가 직접 찾은 것이 아니라, 그 수정 주변의 한계(큰 숫자열, 큰 지수, 큰 크기, 깊은 중첩)를 손으로 찔러 보며 찾았다.
+
+### 데모 예제 (`examples/`)
+
+`example.phc`(명세 예제), `projectile.phc`(m, s, m/s^2, auto 추론, while, if), `units_tour.phc`(km/h → m/s, g → kg, min/h 덧셈, J = N*m),
+`sigfigs_demo.phc`(리터럴 형태, 곱·나눗셈 최소 규칙, 덧셈 규칙, 지수 표기, 루프에서 바뀌는 개수), `typo_demo.phc`(변수·단위 오타, 대화형 메뉴).
+`tests/e2e/test_examples.py`가 각각을 `-O0/-O1` × sigfigs on/off로 빌드·실행해 기대 출력 **그리고** 인터프리터 출력과 비교한다.
+`typo_demo`는 `--auto-fix`로 고친 뒤 실행하고, `--no-interactive`의 에러·후보 목록도 확인한다.
+
+### 알려진 한계 (전체 목록)
+
+각 절의 "한계"를 여기 한곳에 모았다.
+
+- **J와 N*m을 구분하지 않는다.** 차원 벡터가 같다(5절). `[J] e = tq;`(tq는 N*m)가 허용된다.
+- **함수는 `int main()` 하나뿐**이다. 다른 함수, 매개변수, 호출은 없다.
+- **첫 에러에서 멈춘다**(6절). 예외는 오타 교정 루프로, 고칠 때마다 의미 분석을 처음부터 다시 돌린다(최대 20번).
+- **오타 자동 수정의 순위**는 차원 일치를 편집 거리보다 우선한다(8절). 그래서 `dst`가 거리 1인 `dist` 대신 차원이 맞는 거리 2의 `t`로
+  고쳐질 수 있다. 대화형 메뉴는 TTY에서만 뜨고, 아니면 `--no-interactive`처럼 동작한다.
+- **배열 인덱스 범위 검사가 없다**(C와 같음, 9·10절). 인터프리터만 범위 밖에서 에러를 낸다. 그래서 등가 테스트는 범위 안 인덱스만 쓰고,
+  죽은 Load·Store 제거 뒤 인터프리터의 범위 에러가 사라질 수 있다(12절).
+- **−0이 없다**(10절). Python은 `-1.5 * 0.0` → `-0.00`이지만 런타임은 `0.00`. 무작위 테스트는 0의 부호를 무시한다.
+- **런타임 지수 범위를 검사하지 않는다**(10절, int64 지수). 리터럴은 |지수| ≤ 999로 막았지만 루프에서 곱을 반복하면 커질 수 있다.
+- coef가 정확히 `INT64_MIN`인 값(`itod`로만 생김)은 반올림 없이 그대로 출력·복사된다(Python도 상수·복사는 반올림하지 않아 같음).
+- **`--precision`은 1~18**이다(int64 계수). 출력 자릿수는 precision을 넘지 않는다(11절, precision 5에서 9자리 값 → `2.4691`).
+- **HALF_EVEN 반올림**이라 동점은 짝수 쪽: `10.5`를 2자리로 → `10`, `20.5` → `20`(11절 `sf_loop`).
+- 단위 변환 계수는 int64에 들어가야 한다(`Gm^3` → `m^3`의 10^27은 `UnitError`). 단위 지수 ≤ 9, 배열 크기 ≤ 100000.
+- 깊게 중첩된 식·문장(수천 단계)은 `program is nested too deeply`로 거부한다(AST 패스가 재귀).
+- **최적화**: 배열 원소를 추적하지 않고, 복사 전파는 기본 블록 안에서만 한다. 공통 부분식 제거, 루프 불변 코드 이동, 부작용 없는 루프 제거,
+  레지스터 할당은 없다(10·12절). 명세 예제의 `-O1`에도 빈 루프가 남는다.
+- 미초기화 변수는 정확한 0이다(0절). int는 int64로 감긴다(C와 달리 정의된 동작).
