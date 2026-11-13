@@ -125,8 +125,18 @@ def eval_unit(node):
             raise e
         return QuantityType.from_symbol(*parts)
     if isinstance(node, A.UnitPow):
-        return eval_unit(node.base) ** node.exp
+        return _bounded(eval_unit(node.base) ** node.exp, node)
     if isinstance(node, A.UnitBin):
         left, right = eval_unit(node.left), eval_unit(node.right)
-        return left * right if node.op == "*" else left / right
+        return _bounded(left * right if node.op == "*" else left / right, node)
     raise TypeError(node)
+
+
+MAX_SCALE_BITS = 1024   # far past any int64 conversion factor; nested powers like ((km^9)^9)^9 explode otherwise
+
+
+def _bounded(q, node):
+    if max(q.scale.numerator.bit_length(), q.scale.denominator.bit_length()) > MAX_SCALE_BITS:
+        raise CompileError("UnitError", "unit scale is too large", node.line, node.col,
+                           max(node.end_col - node.col, 1))
+    return q

@@ -91,6 +91,7 @@ REGRESSIONS = {
     "int_leading_zeros": ("int a = " + "0" * 5000 + "1; print(a);", None),
     "dec_leading_zeros": ("[m] a = " + "0" * 5000 + "1.5; print(a);", None),
     "unit_exponent": ("[km^9999] a = 1.0;", "UnitError(line 2, col 9): unit exponent must be at most 9, found '9999'"),
+    "nested_unit_pow": ("[((((km)^9)^9)^9)^9] a = 1.0;", "UnitError(line 2, col 7): unit scale is too large"),
     "array_size": ("[m] xs[99999999999999]; xs[0] = 1.0;", "TypeError(line 2, col 5): array size must be between 1 and 100000"),
     "array_size_digits": ("int xs[" + "9" * 5000 + "];", "array size must be between 1 and 100000"),
     "deep_negation": ("int a = " + "-" * 5000 + "1;", "Error: program is nested too deeply"),

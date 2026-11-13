@@ -84,7 +84,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/build:/work" -w /work gcc:14 ./examp
 | `--auto-fix` | 오타의 1순위 후보가 차원까지 맞으면 자동으로 고치고 한 줄만 알린다 |
 | `--no-interactive` | 오타 메뉴 없이 에러와 후보만 출력하고 종료 코드 1(입력이 TTY가 아니면 자동으로 이 모드) |
 
-모든 에러는 종료 코드 1이고 `Kind(line L, col C): message` + 소스 줄 + `^` 표시(위치가 없으면 `Error: ...` 한 줄)로 나온다.
+명령줄 인자 오류(argparse)는 사용법과 함께 종료 코드 2로 끝난다. 그 밖의 모든 에러는 종료 코드 1이고 `Kind(line L, col C): message` + 소스 줄 + `^` 표시(위치가 없으면 `Error: ...` 한 줄)로 나온다.
 
 ```text
 UnitError(line 4, col 14): cannot add m and s
