@@ -84,3 +84,9 @@ def test_out_of_bounds_index_is_a_runtime_error(index):
     # a Python list would quietly accept -1; the oracle must not
     with pytest.raises(TacRuntimeError, match="out of bounds"):
         run(build(main(f"    int xs[3];\n    int i = {index};\n    print(xs[i]);")))
+
+
+def test_exact_zero_does_not_limit_sf_add():
+    # Codex review: with EXACT=99 as a real count, z's fake last digit (1e-98) beat a's (1e-101)
+    env = run_vars(build(main("    [m] z;\n    [m] a = 1.2e-100;\n    auto b = z + a;"), sf=True))
+    assert env["b_sf"] == 2

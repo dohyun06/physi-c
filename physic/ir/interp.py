@@ -31,8 +31,12 @@ def _msd(x):
 
 def sf_add(a, a_n, b, b_n, r):
     """Sig figs of r = a ± b: keep the higher last significant digit, lsd(x, n) = msd(x) - n + 1."""
-    lsd = max(_msd(a) - a_n + 1, _msd(b) - b_n + 1)
-    return max(1, min(T.SF_EXACT, _msd(r) - lsd + 1))
+    # an exact operand (count 99) puts no limit on the result; treating 99 as a real count would
+    # invent a last digit at msd-98, which wrongly wins against values below ~1e-97
+    lsds = [_msd(x) - n + 1 for x, n in ((a, a_n), (b, b_n)) if n < T.SF_EXACT]
+    if not lsds:
+        return T.SF_EXACT
+    return max(1, min(T.SF_EXACT, _msd(r) - max(lsds) + 1))
 
 
 def _execute(func, precision, sigfigs, out):
