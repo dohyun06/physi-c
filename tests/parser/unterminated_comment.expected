@@ -1,0 +1,4 @@
+LexError(line 2, col 28): unterminated /* comment
+   2 |     return 0; /* closed */ /* unterminated
+     |                            ^^
+[exit 1]

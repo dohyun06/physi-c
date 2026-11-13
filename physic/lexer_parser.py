@@ -1,5 +1,6 @@
 """Lexing and parsing with Lark (LALR), plus the parse tree -> AST transform."""
 
+import re
 from pathlib import Path
 
 from lark import Lark, Transformer, v_args
@@ -55,8 +56,22 @@ def _syntax_error(e):
     return CompileError("SyntaxError", f"expected {want} but found '{tok}'", tok.line, tok.column, len(tok))
 
 
+_COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/|/\*", re.DOTALL)
+
+
+def _check_comments(source):
+    """Without this, an unclosed /* lexes as '/' '*' and surfaces as a confusing SyntaxError.
+    Scanning comments in order keeps a /* inside a // comment from counting."""
+    for m in _COMMENTS.finditer(source):
+        if m.group() == "/*":
+            line = source.count("\n", 0, m.start()) + 1
+            col = m.start() - (source.rfind("\n", 0, m.start()) + 1) + 1
+            raise CompileError("LexError", "unterminated /* comment", line, col, 2)
+
+
 def tokens(source):
     """Token list for --emit=tokens (comments and whitespace already dropped)."""
+    _check_comments(source)
     try:
         return list(_parser.lex(source))
     except UnexpectedCharacters as e:
@@ -65,6 +80,7 @@ def tokens(source):
 
 def parse(source):
     """Source text -> A.Program. Raises CompileError (LexError / SyntaxError)."""
+    _check_comments(source)
     try:
         tree = _parser.parse(source)
     except UnexpectedCharacters as e:

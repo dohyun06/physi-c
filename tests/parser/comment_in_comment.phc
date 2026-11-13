@@ -1,0 +1,4 @@
+int main() {
+    // a /* inside a line comment is fine
+    return 0;
+}

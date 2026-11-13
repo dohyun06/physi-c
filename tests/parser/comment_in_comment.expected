@@ -1,0 +1,9 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            Return
+              .value:
+                IntLit value=0
