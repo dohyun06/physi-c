@@ -1,0 +1,29 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='i' : int
+              .init:
+                IntLit value=2 : int
+            VarDecl name='r' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1, display='1')
+              .init:
+                BinOp op='*' : 1
+                  .left:
+                    Name id='i' : int
+                  .right:
+                    DecLit text='1.5' : number
+            VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='*' : m
+                  .left:
+                    IntLit value=2 : int
+                  .right:
+                    DecLit text='1.5' : number
+            Print
+              .value:
+                Name id='r' : 1
+            Return
+              .value:
+                IntLit value=0 : int

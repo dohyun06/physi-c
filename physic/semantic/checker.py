@@ -35,6 +35,11 @@ def _is_int_literal(e):
     return isinstance(e, A.IntLit) or (isinstance(e, A.Neg) and _is_int_literal(e.operand))
 
 
+def _literal_only(e):
+    """True for a decimal literal expression or an int literal: these may take a unit from context."""
+    return e.ty is NUMBER or _is_int_literal(e)
+
+
 def _err(kind, msg, node):
     return CompileError(kind, msg, node.line, node.col, max(node.end_col - node.col, 1))
 
@@ -190,7 +195,7 @@ class Checker:
         e.left, e.right = self.expr(e.left), self.expr(e.right)
         lt, rt = e.left.ty, e.right.ty
         if e.op in ("*", "/"):
-            e.ty = self._mul_type(e.op, lt, rt)
+            e.ty = self._mul_type(e.op, e.left, e.right)
             return
         # + - and comparisons: both sides must have the same dimension
         verb = {"+": "add", "-": "subtract"}.get(e.op, "compare")
@@ -206,15 +211,22 @@ class Checker:
         elif lt is INT and rt is INT:
             result = INT
         else:
-            result = NUMBER
+            result = self._unitless_mix(e.left, e.right)
         e.ty = result if verb != "compare" else INT
 
     @staticmethod
-    def _mul_type(op, lt, rt):
+    def _unitless_mix(left, right):
+        # Only pure-literal arithmetic stays `number`; an int variable pins it to dimensionless,
+        # otherwise `[m] d = i * 1.0;` would silently give the int a unit.
+        return NUMBER if _literal_only(left) and _literal_only(right) else DIMENSIONLESS
+
+    @classmethod
+    def _mul_type(cls, op, left, right):
+        lt, rt = left.ty, right.ty
         if lt is INT and rt is INT:
             return INT
         if not (is_q(lt) or is_q(rt)):
-            return NUMBER
+            return cls._unitless_mix(left, right)
         # int and unit-less literals are dimensionless factors
         lq = lt if is_q(lt) else DIMENSIONLESS
         rq = rt if is_q(rt) else DIMENSIONLESS

@@ -1,0 +1,4 @@
+UnitError(line 3, col 5): cannot assign 1 to m
+   3 |     [m] d = i * 1.0;
+     |     ^^^^^^^^^^^^^^^^
+[exit 1]

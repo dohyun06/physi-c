@@ -1,0 +1,7 @@
+int main() {
+    int i = 2;
+    [1] r = i * 1.5;
+    [m] d = 2 * 1.5;
+    print(r);
+    return 0;
+}
