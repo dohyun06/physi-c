@@ -1,0 +1,5 @@
+int main() {
+    [m] d = 1.0;
+    d = dd * 2;
+    return 0;
+}

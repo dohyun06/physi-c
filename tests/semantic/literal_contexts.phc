@@ -1,0 +1,10 @@
+int main() {
+    [m] d = 100;
+    [m] e = d + 2.0;
+    [m] f = 2.0 * d * 3;
+    auto r = 1.0 / 3.0;
+    auto p = 1.0 / d;
+    int n = 7 / 2;
+    if (d > 50.0) print(n);
+    return 0;
+}

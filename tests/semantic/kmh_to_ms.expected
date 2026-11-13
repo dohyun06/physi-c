@@ -1,0 +1,20 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='a' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=5/18, display='km/h')
+              .init:
+                DecLit text='72.0' : km/h
+            VarDecl name='b' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
+              .init:
+                Convert factor=5/18 : m/s
+                  .expr:
+                    Name id='a' : km/h
+            Print
+              .value:
+                Name id='b' : m/s
+            Return
+              .value:
+                IntLit value=0 : int

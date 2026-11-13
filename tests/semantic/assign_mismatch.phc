@@ -1,0 +1,7 @@
+int main() {
+    [m] d = 100.0;
+    [s] t = 9.80;
+    auto v = d / t;
+    [m] y = v;
+    return 0;
+}

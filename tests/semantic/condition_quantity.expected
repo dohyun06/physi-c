@@ -1,0 +1,4 @@
+TypeError(line 3, col 12): condition must be an int or a comparison, not m
+   3 |     while (d) d = d - 1.0;
+     |            ^
+[exit 1]

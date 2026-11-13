@@ -1,0 +1,4 @@
+int main() {
+    [mx] z = 1.0;
+    return 0;
+}

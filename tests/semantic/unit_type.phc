@@ -1,0 +1,4 @@
+int main() {
+    [m/s^2] g;
+    return 0;
+}

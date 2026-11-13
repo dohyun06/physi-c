@@ -1,0 +1,4 @@
+UnitError(line 4, col 14): cannot add m and s
+   4 |     auto x = d + t;
+     |              ^^^^^
+[exit 1]

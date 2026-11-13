@@ -5,7 +5,7 @@ GIST EC3204 텀 프로젝트. miniC에 물리 단위 타입, decimal 수, 유효
 
 ```sh
 pip install -e ".[test]"
-python -m physic examples/example.phc --emit=tokens   # tokens | ast (이후 단계는 마일스톤마다 추가)
+python -m physic examples/example.phc --emit=tokens   # tokens | ast | typed-ast (이후 단계는 마일스톤마다 추가)
 python -m pytest
 ```
 

@@ -1,0 +1,4 @@
+TypeError(line 2, col 5): 'auto x' needs an initializer to infer its type
+   2 |     auto x;
+     |     ^^^^^^^
+[exit 1]

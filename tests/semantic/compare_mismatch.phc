@@ -1,0 +1,6 @@
+int main() {
+    [m] d = 100.0;
+    [s] t = 9.80;
+    if (d < t) print(d);
+    return 0;
+}

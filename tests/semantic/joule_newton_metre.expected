@@ -1,0 +1,16 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='e' : QuantityType(dimension=(2,1,-2,0,0,0,0), scale=1, display='J')
+            VarDecl name='tq' : QuantityType(dimension=(2,1,-2,0,0,0,0), scale=1, display='N*m')
+            Assign
+              .target:
+                Name id='e' : J
+              .value:
+                Name id='tq' : N*m
+            Return
+              .value:
+                IntLit value=0 : int

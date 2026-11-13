@@ -1,0 +1,62 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=100 : m
+            VarDecl name='e' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='+' : m
+                  .left:
+                    Name id='d' : m
+                  .right:
+                    DecLit text='2.0' : m
+            VarDecl name='f' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='*' : m
+                  .left:
+                    BinOp op='*' : m
+                      .left:
+                        DecLit text='2.0' : number
+                      .right:
+                        Name id='d' : m
+                  .right:
+                    IntLit value=3 : int
+            VarDecl name='r' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1, display='1')
+              .init:
+                BinOp op='/' : 1
+                  .left:
+                    DecLit text='1.0' : number
+                  .right:
+                    DecLit text='3.0' : number
+            VarDecl name='p' : QuantityType(dimension=(-1,0,0,0,0,0,0), scale=1, display='1/m')
+              .init:
+                BinOp op='/' : 1/m
+                  .left:
+                    DecLit text='1.0' : number
+                  .right:
+                    Name id='d' : m
+            VarDecl name='n' : int
+              .init:
+                BinOp op='/' : int
+                  .left:
+                    IntLit value=7 : int
+                  .right:
+                    IntLit value=2 : int
+            If
+              .cond:
+                BinOp op='>' : int
+                  .left:
+                    Name id='d' : m
+                  .right:
+                    DecLit text='50.0' : m
+              .then:
+                Print
+                  .value:
+                    Name id='n' : int
+            Return
+              .value:
+                IntLit value=0 : int

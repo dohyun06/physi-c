@@ -1,0 +1,6 @@
+int main() {
+    [m] xs[3];
+    [m] k = 1.0;
+    xs[k] = 1.0;
+    return 0;
+}

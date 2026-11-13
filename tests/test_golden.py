@@ -15,7 +15,7 @@ import pytest
 from physic.cli import main
 
 TESTS = Path(__file__).parent
-PHASE_EMIT = {"lexer": "tokens", "parser": "ast"}
+PHASE_EMIT = {"lexer": "tokens", "parser": "ast", "semantic": "typed-ast"}
 
 CASES = sorted(p for phase in PHASE_EMIT for p in (TESTS / phase).glob("*.phc"))
 

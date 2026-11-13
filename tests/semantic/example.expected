@@ -1,0 +1,79 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='100.0' : m
+            VarDecl name='t' : QuantityType(dimension=(0,0,1,0,0,0,0), scale=1, display='s')
+              .init:
+                DecLit text='9.80' : s
+            VarDecl name='trip' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1000, display='km')
+              .init:
+                DecLit text='2.5' : km
+            VarDecl name='g' : QuantityType(dimension=(1,0,-2,0,0,0,0), scale=1, display='m/s^2')
+              .init:
+                DecLit text='9.81' : m/s^2
+            VarDecl name='v' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
+              .init:
+                BinOp op='/' : m/s
+                  .left:
+                    Name id='d' : m
+                  .right:
+                    Name id='t' : s
+            VarDecl name='total' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='+' : m
+                  .left:
+                    Name id='d' : m
+                  .right:
+                    Convert factor=1000 : m
+                      .expr:
+                        Name id='trip' : km
+            ArrayDecl name='xs' size=3 : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+            VarDecl name='i' : int
+              .init:
+                IntLit value=0 : int
+            While
+              .cond:
+                BinOp op='<' : int
+                  .left:
+                    Name id='i' : int
+                  .right:
+                    IntLit value=3 : int
+              .body:
+                Block
+                  .stmts:
+                    Assign
+                      .target:
+                        Index : m
+                          .base:
+                            Name id='xs'
+                          .index:
+                            Name id='i' : int
+                      .value:
+                        BinOp op='*' : m
+                          .left:
+                            Name id='total' : m
+                          .right:
+                            Name id='i' : int
+                    Assign
+                      .target:
+                        Name id='i' : int
+                      .value:
+                        BinOp op='+' : int
+                          .left:
+                            Name id='i' : int
+                          .right:
+                            IntLit value=1 : int
+            Print
+              .value:
+                Name id='v' : m/s
+            Print
+              .value:
+                Name id='total' : m
+            Return
+              .value:
+                IntLit value=0 : int

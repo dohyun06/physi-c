@@ -1,0 +1,10 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='g' : QuantityType(dimension=(1,0,-2,0,0,0,0), scale=1, display='m/s^2')
+            Return
+              .value:
+                IntLit value=0 : int

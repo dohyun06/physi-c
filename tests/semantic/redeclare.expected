@@ -1,0 +1,4 @@
+NameError(line 3, col 5): 'a' is already declared in this scope
+   3 |     int a = 2;
+     |     ^^^^^^^^^^
+[exit 1]

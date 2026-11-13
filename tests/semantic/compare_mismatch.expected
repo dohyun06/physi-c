@@ -1,0 +1,4 @@
+UnitError(line 4, col 9): cannot compare m and s
+   4 |     if (d < t) print(d);
+     |         ^^^^^
+[exit 1]

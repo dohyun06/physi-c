@@ -1,0 +1,23 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='a' : int
+              .init:
+                IntLit value=1 : int
+            Block
+              .stmts:
+                VarDecl name='a' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+                  .init:
+                    DecLit text='2.0' : m
+                Print
+                  .value:
+                    Name id='a' : m
+            Print
+              .value:
+                Name id='a' : int
+            Return
+              .value:
+                IntLit value=0 : int

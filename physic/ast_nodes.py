@@ -1,10 +1,12 @@
 """AST node definitions.
 
-Every node carries its source span (line, col, end_col) for error messages.
-Spans are excluded from equality and from dump(), so golden AST files only show structure.
+Every node carries its source span (line, col, end_col) for error messages, and the
+checker fills in `ty`. Both are excluded from equality; dump() shows `ty` only once it is set
+(--emit=typed-ast), so golden AST files only show structure.
 """
 
 from dataclasses import dataclass, field, fields
+from fractions import Fraction
 from typing import Optional
 
 
@@ -17,6 +19,7 @@ class Node:
     line: int = _pos()
     col: int = _pos()
     end_col: int = _pos()
+    ty: object = field(default=None, kw_only=True, repr=False, compare=False)
 
 
 # ---- unit expressions (inside [ ... ]) ----
@@ -96,6 +99,13 @@ class Neg(Node):
     operand: Node
 
 
+@dataclass
+class Convert(Node):
+    """Inserted by the checker: value * factor, converting between units of one dimension."""
+    expr: Node
+    factor: Fraction
+
+
 # ---- statements ----
 
 @dataclass
@@ -169,11 +179,19 @@ def dump(node, indent=0):
         if not f.repr:
             continue
         value = getattr(node, f.name)
+        if f.name == "type" and node.ty is not None:
+            continue  # the resolved type is already printed on the declaration line
         if isinstance(value, (Node, list)):
             children.append((f.name, value))
+        elif isinstance(value, Fraction):
+            scalars.append(f"{f.name}={value}")
         elif value is not None:
             scalars.append(f"{f.name}={value!r}")
-    out = [pad + type(node).__name__ + (" " + " ".join(scalars) if scalars else "")]
+    head = type(node).__name__ + (" " + " ".join(scalars) if scalars else "")
+    if node.ty is not None:
+        # declarations show the full QuantityType; expressions just the unit text
+        head += " : " + (repr(node.ty) if isinstance(node, (VarDecl, ArrayDecl)) else str(node.ty))
+    out = [pad + head]
     for name, value in children:
         if isinstance(value, list) and not value:
             continue

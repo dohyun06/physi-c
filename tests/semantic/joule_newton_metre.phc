@@ -1,0 +1,6 @@
+int main() {
+    [J] e;
+    [N*m] tq;
+    e = tq;
+    return 0;
+}

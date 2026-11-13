@@ -1,0 +1,4 @@
+UnitError(line 2, col 6): unknown unit 'mx'
+   2 |     [mx] z = 1.0;
+     |      ^^
+[exit 1]

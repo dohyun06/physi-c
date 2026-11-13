@@ -1,0 +1,4 @@
+UnitError(line 4, col 9): cannot add m and int
+   4 |     d = d + i;
+     |         ^^^^^
+[exit 1]

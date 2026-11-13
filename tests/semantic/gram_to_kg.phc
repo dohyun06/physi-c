@@ -1,0 +1,9 @@
+int main() {
+    [g] m1 = 5.0;
+    [kg] m2 = m1;
+    [N] f = 1.0;
+    auto a = f / m2;
+    [kg*m/s^2] f2 = m2 * a;
+    auto ratio = m2 / m1;
+    return 0;
+}

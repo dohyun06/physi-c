@@ -1,0 +1,227 @@
+"""Type and dimension checking, auto inference, and insertion of unit-conversion nodes.
+
+Types:
+  INT           exact 64-bit integer, dimensionless
+  NUMBER        a decimal literal (or arithmetic on literals) that has no unit yet; it takes
+                the unit of whatever it is assigned to / added to / compared with
+  QuantityType  a decimal with a unit (units.py)
+"""
+
+from .. import ast_nodes as A
+from ..errors import CompileError
+from ..units import DIMENSIONLESS, QuantityType, eval_unit
+from .symbols import Symbol, SymbolTable
+
+
+class _Named:
+    def __init__(self, name):
+        self.name = name
+
+    def __str__(self):
+        return self.name
+
+    __repr__ = __str__
+
+
+INT = _Named("int")
+NUMBER = _Named("number")
+
+
+def is_q(t):
+    return isinstance(t, QuantityType)
+
+
+def _is_int_literal(e):
+    return isinstance(e, A.IntLit) or (isinstance(e, A.Neg) and _is_int_literal(e.operand))
+
+
+def _err(kind, msg, node):
+    return CompileError(kind, msg, node.line, node.col, max(node.end_col - node.col, 1))
+
+
+class Checker:
+    def __init__(self):
+        self.symbols = SymbolTable()
+        self.warnings = []
+
+    def check_program(self, prog):
+        if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
+            f = next((f for f in prog.funcs if f.name != "main"), prog.funcs[-1])
+            raise _err("NameError", "a program must contain exactly one function, int main()", f)
+        self.block(prog.funcs[0].body)
+        return prog
+
+    # ---------- statements ----------
+
+    def block(self, b):
+        self.symbols.push()
+        for s in b.stmts:
+            self.stmt(s)
+        self.symbols.pop()
+
+    def stmt(self, s):
+        getattr(self, "stmt_" + type(s).__name__)(s)
+
+    def stmt_Block(self, s):
+        self.block(s)
+
+    def _decl_type(self, t):
+        if isinstance(t, A.IntType):
+            return INT
+        if isinstance(t, A.QuantityTypeSpec):
+            return eval_unit(t.unit)
+        return None   # auto
+
+    def stmt_VarDecl(self, s):
+        declared = self._decl_type(s.type)
+        if s.init is not None:
+            init = self.expr(s.init)
+            if declared is None:
+                # auto: take the initializer's type; a bare literal becomes a dimensionless quantity
+                declared = DIMENSIONLESS if init.ty is NUMBER else init.ty
+            s.init = self.coerce(init, declared, s)
+        elif declared is None:
+            raise _err("TypeError", f"'auto {s.name}' needs an initializer to infer its type", s)
+        s.ty = declared
+        self.symbols.declare(Symbol(s.name, declared, None, s))
+
+    def stmt_ArrayDecl(self, s):
+        declared = self._decl_type(s.type)
+        if declared is None:
+            raise _err("TypeError", "an array cannot be declared auto", s)
+        if s.size <= 0:
+            raise _err("TypeError", "array size must be positive", s)
+        s.ty = declared
+        self.symbols.declare(Symbol(s.name, declared, s.size, s))
+
+    def stmt_Assign(self, s):
+        target = self.expr(s.target)
+        s.target = target
+        s.value = self.coerce(self.expr(s.value), target.ty, s)
+
+    def stmt_If(self, s):
+        s.cond = self.condition(s.cond)
+        self.stmt(s.then)
+        if s.else_ is not None:
+            self.stmt(s.else_)
+
+    def stmt_While(self, s):
+        s.cond = self.condition(s.cond)
+        self.stmt(s.body)
+
+    def stmt_Print(self, s):
+        s.value = self.expr(s.value)
+
+    def stmt_Return(self, s):
+        if s.value is not None:
+            s.value = self.coerce(self.expr(s.value), INT, s)
+
+    def condition(self, e):
+        e = self.expr(e)
+        if e.ty is not INT:
+            raise _err("TypeError", f"condition must be an int or a comparison, not {e.ty}", e)
+        return e
+
+    # ---------- conversions ----------
+
+    def coerce(self, e, target, at, message=None):
+        """Make expression e usable where type `target` is expected (assignment, +, -, compare).
+        Same dimension but different scale -> wrap in Convert with the exact factor."""
+        message = message or f"cannot assign {e.ty} to {target}"
+        if target is INT:
+            if e.ty is INT:
+                return e
+            raise _err("TypeError", message, at)
+        # target is a quantity
+        if is_q(e.ty):
+            if not e.ty.same_dimension(target):
+                raise _err("UnitError", message, at)
+            if e.ty.scale != target.scale:
+                # e.g. km -> m: value * (1000 / 1); TAC turns the fraction into a mul and/or div
+                return A.Convert(e, e.ty.scale / target.scale, ty=target, line=e.line, col=e.col, end_col=e.end_col)
+            return e
+        if e.ty is NUMBER or _is_int_literal(e):
+            # A unit-less literal is read in the target's unit: [m] d = 100.0 means 100.0 m.
+            e.ty = target
+            return e
+        # an int variable is exact and dimensionless: only a dimensionless quantity accepts it
+        if e.ty is INT and target.same_dimension(DIMENSIONLESS):
+            return A.Convert(e, 1 / target.scale, ty=target, line=e.line, col=e.col, end_col=e.end_col)
+        raise _err("UnitError" if e.ty is INT else "TypeError", message, at)
+
+    # ---------- expressions ----------
+
+    def expr(self, e):
+        getattr(self, "expr_" + type(e).__name__)(e)
+        return e
+
+    def expr_IntLit(self, e):
+        e.ty = INT
+
+    def expr_DecLit(self, e):
+        e.ty = NUMBER
+
+    def _lookup(self, name_node):
+        sym = self.symbols.lookup(name_node.id)
+        if sym is None:
+            raise _err("NameError", f"'{name_node.id}' is not declared", name_node)
+        return sym
+
+    def expr_Name(self, e):
+        sym = self._lookup(e)
+        if sym.array_size is not None:
+            raise _err("TypeError", f"'{e.id}' is an array; use {e.id}[index]", e)
+        e.ty = sym.type
+
+    def expr_Index(self, e):
+        sym = self._lookup(e.base)
+        if sym.array_size is None:
+            raise _err("TypeError", f"'{e.base.id}' is not an array", e.base)
+        e.index = self.expr(e.index)
+        if e.index.ty is not INT:
+            raise _err("TypeError", f"array index must be int, not {e.index.ty}", e.index)
+        e.ty = sym.type
+
+    def expr_Neg(self, e):
+        e.operand = self.expr(e.operand)
+        e.ty = e.operand.ty
+
+    def expr_BinOp(self, e):
+        e.left, e.right = self.expr(e.left), self.expr(e.right)
+        lt, rt = e.left.ty, e.right.ty
+        if e.op in ("*", "/"):
+            e.ty = self._mul_type(e.op, lt, rt)
+            return
+        # + - and comparisons: both sides must have the same dimension
+        verb = {"+": "add", "-": "subtract"}.get(e.op, "compare")
+        message = f"cannot {verb} {lt} and {rt}"
+        if is_q(lt) or is_q(rt):
+            # the right side is converted into the left side's unit (unless only the right has one)
+            if is_q(lt):
+                e.right = self.coerce(e.right, lt, e, message)
+                result = lt
+            else:
+                e.left = self.coerce(e.left, rt, e, message)
+                result = rt
+        elif lt is INT and rt is INT:
+            result = INT
+        else:
+            result = NUMBER
+        e.ty = result if verb != "compare" else INT
+
+    @staticmethod
+    def _mul_type(op, lt, rt):
+        if lt is INT and rt is INT:
+            return INT
+        if not (is_q(lt) or is_q(rt)):
+            return NUMBER
+        # int and unit-less literals are dimensionless factors
+        lq = lt if is_q(lt) else DIMENSIONLESS
+        rq = rt if is_q(rt) else DIMENSIONLESS
+        return lq * rq if op == "*" else lq / rq
+
+
+def check(program):
+    """Annotate the AST in place. Returns (program, warnings)."""
+    c = Checker()
+    return c.check_program(program), c.warnings

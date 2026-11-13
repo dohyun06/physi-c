@@ -1,0 +1,4 @@
+UnitError(line 5, col 5): cannot assign m/s to m
+   5 |     [m] y = v;
+     |     ^^^^^^^^^^
+[exit 1]

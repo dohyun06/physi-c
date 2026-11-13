@@ -1,0 +1,5 @@
+int main() {
+    [m] d = 1.0;
+    while (d) d = d - 1.0;
+    return 0;
+}

@@ -5,6 +5,7 @@ import sys
 
 from . import ast_nodes, lexer_parser
 from .errors import CompileError
+from .semantic import checker
 
 EMITS = ["tokens", "ast", "typed-ast", "tac", "opt-tac", "asm"]
 
@@ -24,7 +25,7 @@ def build_arg_parser():
     return p
 
 
-def compile_source(source, args, out=sys.stdout):
+def compile_source(source, args, out=sys.stdout, err=sys.stderr):
     """Run phases up to args.emit. Returns the exit code."""
     if not 1 <= args.precision <= 18:
         # coefficients are int64 (~18 decimal digits), so wider precision cannot be represented
@@ -40,6 +41,13 @@ def compile_source(source, args, out=sys.stdout):
         print(ast_nodes.dump(program), file=out)
         return 0
 
+    program, warnings = checker.check(program)
+    for w in warnings:
+        print(w.format(source), file=err)
+    if args.emit == "typed-ast":
+        print(ast_nodes.dump(program), file=out)
+        return 0
+
     raise CompileError("Error", f"phase '{args.emit or 'codegen'}' is not implemented yet")
 
 
@@ -52,7 +60,7 @@ def main(argv=None, out=sys.stdout, err=sys.stderr):
         print(f"Error: cannot read {args.source}: {e.strerror}", file=err)
         return 1
     try:
-        return compile_source(source, args, out)
+        return compile_source(source, args, out, err)
     except CompileError as e:
         print(e.format(source), file=err)
         return 1
