@@ -1,0 +1,13 @@
+func main
+  int i, s
+  i = 0
+  s = 0
+L1:
+  ifFalse i < 10 goto L2
+  t1 = i * i
+  s = s + t1
+  i = i + 1
+  goto L1
+L2:
+  print s
+  return 0

@@ -1,0 +1,13 @@
+// args: --sigfigs=off
+int main() {
+    int i = 0;
+    int s = 0;
+    while (i < 10) {
+        int a = i;
+        int b = a;
+        s = s + b * b;
+        i = i + 1;
+    }
+    print(s);
+    return 0;
+}

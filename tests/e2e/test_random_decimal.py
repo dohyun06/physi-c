@@ -2,7 +2,8 @@
 
 With a fixed seed, one program per precision prints ~200 random expressions (+ - * / and unary -
 on literals with 1..19 digits and exponents up to +-60, some nested so rounded results feed
-later operations). The expected lines are computed here directly with Python decimal.
+later operations). Built with -O0: at -O1 the constant expressions would be folded at compile
+time and the runtime would not be exercised. The expected lines are computed here directly with Python decimal.
 """
 
 import io
@@ -69,7 +70,7 @@ def test_random_decimal():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(sources[name], encoding="utf-8")
         out, err = io.StringIO(), io.StringIO()
-        assert main([str(path), "--emit=asm", "--sigfigs=off", f"--precision={p}"], out, err) == 0, err.getvalue()
+        assert main([str(path), "--emit=asm", "-O0", "--sigfigs=off", f"--precision={p}"], out, err) == 0, err.getvalue()
         programs[name] = out.getvalue()
     results = toolchain.build_and_run_many(BUILD, programs)
     for name, lines in expected.items():

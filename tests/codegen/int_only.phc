@@ -1,4 +1,4 @@
-// args: --sigfigs=off
+// args: -O0 --sigfigs=off
 int main() {
     int a = 7;
     int b = a * 3 - 1;

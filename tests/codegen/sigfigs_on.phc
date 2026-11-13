@@ -1,3 +1,4 @@
+// args: -O0
 int main() {
     [m] d = 100.0;
     [m] e = d + 2.5;

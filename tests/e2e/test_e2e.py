@@ -1,4 +1,5 @@
-"""End-to-end tests: tests/e2e/<name>.phc is compiled to x86-64, linked with runtime.s, and run.
+"""End-to-end tests: tests/e2e/<name>.phc is compiled to x86-64 at -O0 and -O1, linked with
+runtime.s, and run.
 
 Its stdout+stderr (+ `[exit N]` if nonzero) must equal <name>.expected AND the TAC interpreter's
 output for the same flags (the oracle). All programs are built and run with one toolchain call.
@@ -21,6 +22,7 @@ from physic.semantic import checker, sigfigs
 HERE = Path(__file__).parent
 BUILD = HERE.parent.parent / "build" / "e2e"
 CASES = sorted(HERE.glob("*.phc"))
+LEVELS = ("-O0", "-O1")
 
 pytestmark = pytest.mark.skipif(not toolchain.available(),
                                 reason="no x86-64 toolchain (Linux gcc or Docker image gcc:14)")
@@ -50,18 +52,20 @@ def oracle(path):
 def results():
     programs = {}
     for path in CASES:
-        out, err = io.StringIO(), io.StringIO()
-        assert main([str(path), "--emit=asm", *flags(path)], out, err) == 0, err.getvalue()
-        programs[path.stem] = out.getvalue()
+        for level in LEVELS:
+            out, err = io.StringIO(), io.StringIO()
+            assert main([str(path), "--emit=asm", level, *flags(path)], out, err) == 0, err.getvalue()
+            programs[f"{path.stem}{level}"] = out.getvalue()
     return toolchain.build_and_run_many(BUILD, programs)
 
 
+@pytest.mark.parametrize("level", LEVELS)
 @pytest.mark.parametrize("path", CASES, ids=lambda p: p.stem)
-def test_e2e(path, results):
-    output, code = results[path.stem]
+def test_e2e(path, level, results):
+    output, code = results[f"{path.stem}{level}"]
     actual = output + (f"[exit {code}]\n" if code else "")
     expected_path = path.with_suffix(".expected")
-    if os.environ.get("UPDATE_GOLDEN"):
+    if os.environ.get("UPDATE_GOLDEN") and level == "-O0":
         expected_path.write_text(actual, encoding="utf-8", newline="\n")
     assert actual == expected_path.read_text(encoding="utf-8")
     assert actual == oracle(path)

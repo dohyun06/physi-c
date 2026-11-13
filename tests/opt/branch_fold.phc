@@ -1,0 +1,14 @@
+int main() {
+    int n = 3;
+    [m] d = 1.5;
+    if (n > 2) {
+        d = d * 2;
+    } else {
+        d = d + 100.0;
+        print(n);
+    }
+    if (n == 0) print(0);
+    while (n < 0) { n = n - 1; }
+    print(d);
+    return 0;
+}

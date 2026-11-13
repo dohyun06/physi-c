@@ -1,4 +1,4 @@
-// args: --sigfigs=off
+// args: -O0 --sigfigs=off
 int main() {
     [m] step = 1.5;
     [m] xs[2];

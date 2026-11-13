@@ -1,0 +1,17 @@
+func main
+  dec s
+  int s_sf, i
+  s = 0.5
+  s_sf = 1
+  i = 0
+L1:
+  ifFalse i < 3 goto L2
+  t1 = s + 4.0
+  t1_sf = call sf_add(s, s_sf, 4.0, 2, t1)
+  s = t1
+  s_sf = t1_sf
+  i = i + 1
+  goto L1
+L2:
+  print s sf=s_sf "m"
+  return 0

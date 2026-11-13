@@ -1,0 +1,6 @@
+func main
+  int q
+  t1 = 1.0 / 0.0
+  print t1
+  q = 7 / 0
+  return 0

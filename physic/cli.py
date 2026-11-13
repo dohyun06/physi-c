@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from . import ast_nodes, lexer_parser, toolchain
+from . import ast_nodes, lexer_parser, opt, toolchain
 from .codegen import x86_64
 from .errors import CompileError
 from .ir import tac
@@ -57,8 +57,11 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin
         print(func, file=out)
         return 0
 
-    if args.emit == "opt-tac":
-        raise CompileError("Error", "phase 'opt-tac' is not implemented yet")
+    if args.opt:
+        func = opt.optimize(func, args.precision)
+    if args.emit == "opt-tac":     # with -O0 this is the unoptimized TAC
+        print(func, file=out)
+        return 0
 
     asm = x86_64.generate(func, args.precision)
     if args.emit == "asm":

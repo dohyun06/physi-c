@@ -55,7 +55,25 @@ def format_sigfigs(x, n, precision):
     return f"{'-' if sign else ''}{mantissa}e{r.adjusted()}"
 
 
-def _execute(func, precision, sigfigs, out):
+def arith(ctx, op, a, b, kind):
+    """a op b with the runtime's semantics (the optimizer folds constants with this too)."""
+    if kind == "int":
+        if op == "/":
+            if b == 0:
+                raise TacRuntimeError("runtime error: integer division by zero")
+            q = abs(a) // abs(b)          # C truncates toward zero
+            return _wrap(q if (a < 0) == (b < 0) else -q)
+        return _wrap({"+": a + b, "-": a - b, "*": a * b}[op])
+    if op == "/" and b == 0:
+        raise TacRuntimeError("runtime error: decimal division by zero")
+    return {"+": ctx.add, "-": ctx.subtract, "*": ctx.multiply, "/": ctx.divide}[op](a, b)
+
+
+def negate(ctx, a, kind):
+    return ctx.minus(a) if kind == "dec" else _wrap(-a)
+
+
+def _execute(func, precision, sigfigs, out, stats=None):
     ctx = Context(prec=precision, rounding=ROUND_HALF_EVEN)
     env = {}
     for name, v in func.vars.items():
@@ -69,18 +87,6 @@ def _execute(func, precision, sigfigs, out):
             return op.value     # exact, like a Python Decimal literal
         return env[op]
 
-    def arith(op, a, b, kind):
-        if kind == "int":
-            if op == "/":
-                if b == 0:
-                    raise TacRuntimeError("runtime error: integer division by zero")
-                q = abs(a) // abs(b)          # C truncates toward zero
-                return _wrap(q if (a < 0) == (b < 0) else -q)
-            return _wrap({"+": a + b, "-": a - b, "*": a * b}[op])
-        if op == "/" and b == 0:
-            raise TacRuntimeError("runtime error: decimal division by zero")
-        return {"+": ctx.add, "-": ctx.subtract, "*": ctx.multiply, "/": ctx.divide}[op](a, b)
-
     def index(array, op):
         # Python lists accept -1; the oracle must not silently read from the end of the array
         i = val(op)
@@ -89,47 +95,52 @@ def _execute(func, precision, sigfigs, out):
         return i
 
     labels = {ins.name: i for i, ins in enumerate(func.code) if isinstance(ins, T.Label)}
-    pc = 0
-    while pc < len(func.code):
-        ins = func.code[pc]
-        pc += 1
-        if isinstance(ins, T.Copy):
-            env[ins.dst] = val(ins.src)
-        elif isinstance(ins, T.Bin):
-            env[ins.dst] = arith(ins.op, val(ins.a), val(ins.b), ins.kind)
-        elif isinstance(ins, T.Neg):
-            env[ins.dst] = ctx.minus(val(ins.a)) if ins.kind == "dec" else _wrap(-val(ins.a))
-        elif isinstance(ins, T.IntToDec):
-            env[ins.dst] = Decimal(val(ins.src))
-        elif isinstance(ins, T.Min):
-            env[ins.dst] = min(val(ins.a), val(ins.b))
-        elif isinstance(ins, T.Call):
-            if ins.func != "sf_add":
-                raise TacRuntimeError(f"unknown function {ins.func}")
-            env[ins.dst] = sf_add(*map(val, ins.args))
-        elif isinstance(ins, T.Load):
-            env[ins.dst] = env[ins.array][index(ins.array, ins.index)]
-        elif isinstance(ins, T.Store):
-            env[ins.array][index(ins.array, ins.index)] = val(ins.src)
-        elif isinstance(ins, T.Goto):
-            pc = labels[ins.label]
-        elif isinstance(ins, T.IfFalse):
-            if not CMP[ins.op](val(ins.a), val(ins.b)):
+    pc = steps = 0
+    try:
+        while pc < len(func.code):
+            ins = func.code[pc]
+            pc += 1
+            steps += not isinstance(ins, T.Label)
+            if isinstance(ins, T.Copy):
+                env[ins.dst] = val(ins.src)
+            elif isinstance(ins, T.Bin):
+                env[ins.dst] = arith(ctx, ins.op, val(ins.a), val(ins.b), ins.kind)
+            elif isinstance(ins, T.Neg):
+                env[ins.dst] = negate(ctx, val(ins.a), ins.kind)
+            elif isinstance(ins, T.IntToDec):
+                env[ins.dst] = Decimal(val(ins.src))
+            elif isinstance(ins, T.Min):
+                env[ins.dst] = min(val(ins.a), val(ins.b))
+            elif isinstance(ins, T.Call):
+                if ins.func != "sf_add":
+                    raise TacRuntimeError(f"unknown function {ins.func}")
+                env[ins.dst] = sf_add(*map(val, ins.args))
+            elif isinstance(ins, T.Load):
+                env[ins.dst] = env[ins.array][index(ins.array, ins.index)]
+            elif isinstance(ins, T.Store):
+                env[ins.array][index(ins.array, ins.index)] = val(ins.src)
+            elif isinstance(ins, T.Goto):
                 pc = labels[ins.label]
-        elif isinstance(ins, T.Print):
-            if out is None:
-                continue
-            v = val(ins.value)
-            if ins.kind != "dec":
-                text = str(v)
-            elif sigfigs and ins.sf is not None:
-                text = format_sigfigs(v, val(ins.sf), precision)
-            else:
-                text = format(v, "f")
-            out.write(text + (f" {ins.unit}" if ins.unit else "") + "\n")
-        elif isinstance(ins, T.Return):
-            break
-        # Label: nothing to do
+            elif isinstance(ins, T.IfFalse):
+                if not CMP[ins.op](val(ins.a), val(ins.b)):
+                    pc = labels[ins.label]
+            elif isinstance(ins, T.Print):
+                if out is None:
+                    continue
+                v = val(ins.value)
+                if ins.kind != "dec":
+                    text = str(v)
+                elif sigfigs and ins.sf is not None:
+                    text = format_sigfigs(v, val(ins.sf), precision)
+                else:
+                    text = format(v, "f")
+                out.write(text + (f" {ins.unit}" if ins.unit else "") + "\n")
+            elif isinstance(ins, T.Return):
+                break
+            # Label: nothing to do
+    finally:
+        if stats is not None:
+            stats["steps"] = steps      # executed instructions, labels excluded (M8 statistics)
     return env
 
 

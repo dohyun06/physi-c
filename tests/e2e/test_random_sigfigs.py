@@ -2,7 +2,8 @@
 
 With a fixed seed, one program per precision declares [m] variables from random literals (1..18
 digits, trailing zeros, exponents, ambiguous ints like 1200), combines them with + - * / and
-exact int multipliers, and prints each result with the default --sigfigs=on. The binary's output
+exact int multipliers, and prints each result with the default --sigfigs=on. Built with -O0
+so the runtime computes them (at -O1 the optimizer folds these constant expressions). The binary's output
 must equal the TAC interpreter's line by line (Python decimal values + format_sigfigs, which caps
 the printed count at the precision, so precision 7 exercises the cap).
 A zero difference times a negative value is -0 in Python but 0 in the runtime (DESIGN.md §10),
@@ -83,7 +84,7 @@ def test_random_sigfigs():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(sources[name], encoding="utf-8")
         out, err = io.StringIO(), io.StringIO()
-        assert main([str(path), "--emit=asm", f"--precision={p}"], out, err) == 0, err.getvalue()
+        assert main([str(path), "--emit=asm", "-O0", f"--precision={p}"], out, err) == 0, err.getvalue()
         programs[name] = out.getvalue()
     results = toolchain.build_and_run_many(BUILD, programs)
     for p in PRECISIONS:

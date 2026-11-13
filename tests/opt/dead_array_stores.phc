@@ -1,0 +1,13 @@
+// args: --sigfigs=off
+int main() {
+    int xs[4];
+    [m] ds[4];
+    int i = 0;
+    while (i < 4) {
+        xs[i] = i * i;
+        ds[i] = 1.5;
+        i = i + 1;
+    }
+    print(ds[2]);
+    return 0;
+}

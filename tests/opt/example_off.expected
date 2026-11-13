@@ -1,0 +1,11 @@
+func main
+  int i
+  i = 0
+L1:
+  ifFalse i < 3 goto L2
+  i = i + 1
+  goto L1
+L2:
+  print 10.204081632653 "m/s"
+  print 2600.0 "m"
+  return 0
