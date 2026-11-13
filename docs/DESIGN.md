@@ -143,7 +143,7 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
   모든 에러와 일관되게). 그 아래 목록에 변수는 타입(배열은 `m[3]`), 단위는 SI 기본 단위로 본 뜻(`mm : 1/1000 m`, `min : 60 s`)을 보인다.
   화살표는 `<-`(ASCII)다. Windows 콘솔의 옛 코드 페이지에서도 깨지지 않게 하려는 것이다.
 - **모드**: 기본은 대화형(`[0] cancel compilation`과 `> ` 프롬프트, 숫자로 선택, 잘못된 입력은 다시 묻고 `0`이나 EOF는
-  `Compilation aborted by user`로 종료 코드 1). 입력이 TTY가 아니면 플래그가 없어도 `--no-interactive`처럼 동작한다.
+  `Error: compilation aborted by user`로 종료 코드 1). 입력이 TTY가 아니면 플래그가 없어도 `--no-interactive`처럼 동작한다.
   파이프와 CI가 프롬프트에서 멈추지 않게 하려는 것이다. `--no-interactive`는 에러와 후보 목록만 출력하고 1로 끝난다.
   `--auto-fix`는 1순위 후보가 차원 일치면 적용하고 `auto-fix: 'velocty' -> 'velocity' (line 8, col 14)` 한 줄만 출력하며,
   아니면 `--no-interactive`와 같다.

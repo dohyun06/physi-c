@@ -25,6 +25,7 @@ class _Named:
 
 INT = _Named("int")
 NUMBER = _Named("number")
+MAX_ARRAY = 100000   # arrays live in the stack frame (8 MB by default) and codegen fills xs_sf element by element
 
 
 def is_q(t):
@@ -53,7 +54,7 @@ class Checker:
     def check_program(self, prog):
         if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
             f = next((f for f in prog.funcs if f.name != "main"), prog.funcs[-1])
-            raise _err("NameError", "a program must contain exactly one function, int main()", f)
+            raise _err("NameError", "a program must contain exactly one function, 'int main()'", f)
         try:
             self.block(prog.funcs[0].body)
         except CompileError as e:
@@ -101,8 +102,8 @@ class Checker:
         declared = self._decl_type(s.type)
         if declared is None:
             raise _err("TypeError", "an array cannot be declared auto", s)
-        if s.size <= 0:
-            raise _err("TypeError", "array size must be positive", s)
+        if not 1 <= s.size <= MAX_ARRAY:
+            raise _err("TypeError", f"array size must be between 1 and {MAX_ARRAY}", s)
         s.ty = declared
         self.symbols.declare(Symbol(s.name, declared, s.size, s))
 
@@ -189,7 +190,7 @@ class Checker:
     def expr_Name(self, e):
         sym = self._lookup(e)
         if sym.array_size is not None:
-            raise _err("TypeError", f"'{e.id}' is an array; use {e.id}[index]", e)
+            raise _err("TypeError", f"'{e.id}' is an array; use '{e.id}[index]'", e)
         e.ty = sym.type
 
     def expr_Index(self, e):

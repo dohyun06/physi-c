@@ -1,6 +1,7 @@
 """Command line driver: runs the phases in order and stops at --emit."""
 
 import argparse
+import os
 import sys
 
 from . import ast_nodes, lexer_parser, opt, toolchain
@@ -29,6 +30,14 @@ def build_arg_parser():
 
 def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):
     """Run phases up to args.emit. Returns the exit code."""
+    try:
+        return _compile(source, args, out, err, stdin)
+    except RecursionError:
+        # the AST passes recurse; thousands of nested '-' or 'if' exhaust Python's stack
+        raise CompileError("Error", "program is nested too deeply") from None
+
+
+def _compile(source, args, out, err, stdin):
     if not 1 <= args.precision <= 18:
         # coefficients are int64 (~18 decimal digits), so wider precision cannot be represented
         raise CompileError("Error", f"--precision must be between 1 and 18, got {args.precision}")
@@ -71,17 +80,47 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin
         toolchain.assemble_and_link(asm, args.output)
     except toolchain.ToolchainError as e:
         raise CompileError("Error", str(e))
+    except OSError as e:
+        raise CompileError("Error", f"cannot write '{args.output}': {_reason(e)}")
     return 0
+
+
+def _reason(e):
+    """OSError -> a short lowercase reason (strerror differs by OS, e.g. a directory is 'Permission denied' on Windows)."""
+    if isinstance(e, FileNotFoundError):
+        return "no such file or directory"
+    if isinstance(e, IsADirectoryError):
+        return "is a directory"
+    if isinstance(e, (NotADirectoryError, FileExistsError)):   # mkdir hits a file on the way
+        return "not a directory"
+    return (e.strerror or str(e)).lower()
+
+
+def read_source(path):
+    """Source text of path. Raises CompileError for anything that is not a readable UTF-8 file."""
+    if os.path.isdir(path):
+        raise CompileError("Error", f"cannot read '{path}': is a directory")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except UnicodeDecodeError as e:
+        raise CompileError("Error", f"cannot read '{path}': not a UTF-8 text file (invalid byte at offset {e.start})")
+    except OSError as e:
+        raise CompileError("Error", f"cannot read '{path}': {_reason(e)}")
 
 
 def main(argv=None, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):
     args = build_arg_parser().parse_args(argv)
     try:
-        with open(args.source, encoding="utf-8") as f:
-            source = f.read()
-    except OSError as e:
-        print(f"Error: cannot read {args.source}: {e.strerror}", file=err)
+        source = read_source(args.source)
+    except CompileError as e:
+        print(e.format(""), file=err)
         return 1
+    return run_source(source, args, out, err, stdin)
+
+
+def run_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):
+    """compile_source with every compile error printed to err -> exit code (0 or 1)."""
     try:
         return compile_source(source, args, out, err, stdin)
     except typo.Stop:

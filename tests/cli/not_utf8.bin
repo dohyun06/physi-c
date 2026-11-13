@@ -1,0 +1,4 @@
+int main() {
+    print(1.0); // café in Latin-1
+    return 0;
+}

@@ -12,6 +12,7 @@ from pathlib import Path
 
 RUNTIME = (Path(__file__).parent / "runtime" / "runtime.s").resolve()
 IMAGE = "gcc:14"
+NO_TOOLCHAIN = "no toolchain: need gcc on Linux x86-64, or Docker with the gcc:14 image"
 
 
 class ToolchainError(Exception):
@@ -38,7 +39,7 @@ def _sh(script, workdir):
         return subprocess.run(["sh", "-c", script.replace("{rt}", shlex.quote(str(RUNTIME)))],
                               cwd=workdir, capture_output=True, text=True)
     if not shutil.which("docker"):
-        raise ToolchainError("no toolchain: need gcc on Linux x86-64, or Docker with the gcc:14 image")
+        raise ToolchainError(NO_TOOLCHAIN)
     cmd = ["docker", "run", "--rm", "-v", f"{workdir}:/work", "-v", f"{RUNTIME.parent}:/rt:ro",
            "-w", "/work", IMAGE, "sh", "-c", script.replace("{rt}", "/rt/runtime.s")]
     return subprocess.run(cmd, capture_output=True, text=True)
@@ -46,6 +47,8 @@ def _sh(script, workdir):
 
 def assemble_and_link(asm_text, output_path):
     """Write <output>.s next to output_path and link it with the runtime into an ELF executable."""
+    if not _native() and not shutil.which("docker"):
+        raise ToolchainError(NO_TOOLCHAIN)   # before writing anything
     out = Path(output_path).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_name(out.name + ".s").write_text(asm_text, encoding="utf-8", newline="\n")

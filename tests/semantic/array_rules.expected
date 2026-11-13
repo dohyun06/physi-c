@@ -1,4 +1,4 @@
-TypeError(line 6, col 11): 'xs' is an array; use xs[index]
+TypeError(line 6, col 11): 'xs' is an array; use 'xs[index]'
    6 |     print(xs);
      |           ^^
 [exit 1]

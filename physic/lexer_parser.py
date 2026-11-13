@@ -96,6 +96,16 @@ def parse(source):
         raise
 
 
+MAX_UNIT_POW = 9
+
+
+def _to_int(digits):
+    """Digit string -> int; anything over 19 significant digits becomes 2**64 (already out of every range),
+    so int() never sees a huge string (Python's int_max_str_digits) and leading zeros cannot sneak past."""
+    digits = digits.lstrip("0")
+    return int(digits or "0") if len(digits) <= 19 else 2**64
+
+
 def _span(meta_or_tok):
     """Position kwargs for an AST node from a Lark Meta or Token."""
     m = meta_or_tok
@@ -126,7 +136,7 @@ class ToAST(Transformer):
 
     def array_decl(self, meta, c):
         type_, name, size = c
-        return A.ArrayDecl(type_, str(name), int(size), **_span(meta))
+        return A.ArrayDecl(type_, str(name), _to_int(size), **_span(meta))   # range checked by the checker
 
     def int_type(self, meta, _):
         return A.IntType(**_span(meta))
@@ -149,7 +159,12 @@ class ToAST(Transformer):
 
     def unit_pow(self, meta, c):
         base, minus, exp = c
-        return A.UnitPow(base, -int(exp) if minus else int(exp), **_span(meta))
+        n = _to_int(exp)
+        if n > MAX_UNIT_POW:
+            # km^99999 would make an astronomically large exact scale
+            raise CompileError("UnitError", f"unit exponent must be at most {MAX_UNIT_POW}, found '{exp}'",
+                               exp.line, exp.column, len(exp))
+        return A.UnitPow(base, -n if minus else n, **_span(meta))
 
     def unit_bin(self, meta, c):
         left, op, right = c
@@ -189,9 +204,9 @@ class ToAST(Transformer):
 
     def int_lit(self, meta, c):
         tok = c[0]
-        if len(tok.lstrip("0")) > 19 or int(tok) > INT64_MAX:
+        if _to_int(tok) > INT64_MAX:
             raise CompileError("LexError", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
-        return A.IntLit(int(tok), **_span(tok))
+        return A.IntLit(_to_int(tok), **_span(tok))
 
     def dec_lit(self, meta, c):
         tok = c[0]

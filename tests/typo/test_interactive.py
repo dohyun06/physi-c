@@ -39,7 +39,7 @@ def test_pick_first():
 def test_cancel():
     code, out, err = run("0\n")
     assert code == 1 and out == ""
-    assert err.endswith("Compilation aborted by user\n")
+    assert err.endswith("Error: compilation aborted by user\n")
 
 
 def test_invalid_input_reprompts():
@@ -50,7 +50,7 @@ def test_invalid_input_reprompts():
 
 def test_eof_aborts():
     code, _, err = run("")
-    assert code == 1 and "Compilation aborted by user" in err
+    assert code == 1 and "Error: compilation aborted by user" in err
 
 
 def test_pick_mismatch_reports_its_error():

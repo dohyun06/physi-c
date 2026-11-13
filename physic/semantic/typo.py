@@ -177,7 +177,7 @@ def _choose(error, options, mode, source, stdin, err):
         raise Stop
     choice = _ask(options, stdin, err)
     if choice is None:
-        print("Compilation aborted by user", file=err)
+        print("Error: compilation aborted by user", file=err)
         raise Stop
     return choice
 
