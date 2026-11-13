@@ -8,6 +8,7 @@ from lark.exceptions import UnexpectedCharacters, UnexpectedToken, VisitError
 from lark.lexer import PatternStr
 
 from . import ast_nodes as A
+from .decimal_lit import parse_decimal
 from .errors import CompileError
 
 INT64_MAX = 2**63 - 1
@@ -193,4 +194,5 @@ class ToAST(Transformer):
         return A.IntLit(int(tok), **_span(tok))
 
     def dec_lit(self, meta, c):
-        return A.DecLit(str(c[0]), **_span(c[0]))
+        tok = c[0]
+        return A.DecLit(str(tok), *parse_decimal(str(tok), tok.line, tok.column), **_span(tok))

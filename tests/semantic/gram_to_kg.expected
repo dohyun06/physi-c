@@ -6,36 +6,36 @@ Program
           .stmts:
             VarDecl name='m1' : QuantityType(dimension=(0,1,0,0,0,0,0), scale=1/1000, display='g')
               .init:
-                DecLit text='5.0' : g
+                DecLit text='5.0' coef=50 exp=-1 : g sf=2
             VarDecl name='m2' : QuantityType(dimension=(0,1,0,0,0,0,0), scale=1, display='kg')
               .init:
-                Convert factor=1/1000 : kg
+                Convert factor=1/1000 : kg sf=m1_sf
                   .expr:
-                    Name id='m1' : g
+                    Name id='m1' : g sf=m1_sf
             VarDecl name='f' : QuantityType(dimension=(1,1,-2,0,0,0,0), scale=1, display='N')
               .init:
-                DecLit text='1.0' : N
+                DecLit text='1.0' coef=10 exp=-1 : N sf=2
             VarDecl name='a' : QuantityType(dimension=(1,0,-2,0,0,0,0), scale=1, display='N/kg')
               .init:
-                BinOp op='/' : N/kg
+                BinOp op='/' : N/kg sf=min(f_sf, m2_sf)
                   .left:
-                    Name id='f' : N
+                    Name id='f' : N sf=f_sf
                   .right:
-                    Name id='m2' : kg
+                    Name id='m2' : kg sf=m2_sf
             VarDecl name='f2' : QuantityType(dimension=(1,1,-2,0,0,0,0), scale=1, display='kg*m/s^2')
               .init:
-                BinOp op='*' : N
+                BinOp op='*' : N sf=min(m2_sf, a_sf)
                   .left:
-                    Name id='m2' : kg
+                    Name id='m2' : kg sf=m2_sf
                   .right:
-                    Name id='a' : N/kg
+                    Name id='a' : N/kg sf=a_sf
             VarDecl name='ratio' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1000, display='kg/g')
               .init:
-                BinOp op='/' : kg/g
+                BinOp op='/' : kg/g sf=min(m2_sf, m1_sf)
                   .left:
-                    Name id='m2' : kg
+                    Name id='m2' : kg sf=m2_sf
                   .right:
-                    Name id='m1' : g
+                    Name id='m1' : g sf=m1_sf
             Return
               .value:
                 IntLit value=0 : int

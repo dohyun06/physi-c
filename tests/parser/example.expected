@@ -10,21 +10,21 @@ Program
                   .unit:
                     UnitSym symbol='m'
               .init:
-                DecLit text='100.0'
+                DecLit text='100.0' coef=1000 exp=-1
             VarDecl name='t'
               .type:
                 QuantityTypeSpec
                   .unit:
                     UnitSym symbol='s'
               .init:
-                DecLit text='9.80'
+                DecLit text='9.80' coef=980 exp=-2
             VarDecl name='trip'
               .type:
                 QuantityTypeSpec
                   .unit:
                     UnitSym symbol='km'
               .init:
-                DecLit text='2.5'
+                DecLit text='2.5' coef=25 exp=-1
             VarDecl name='g'
               .type:
                 QuantityTypeSpec
@@ -37,7 +37,7 @@ Program
                           .base:
                             UnitSym symbol='s'
               .init:
-                DecLit text='9.81'
+                DecLit text='9.81' coef=981 exp=-2
             VarDecl name='v'
               .type:
                 AutoType

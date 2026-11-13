@@ -9,21 +9,21 @@ Program
                 IntLit value=2 : int
             VarDecl name='r' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1, display='1')
               .init:
-                BinOp op='*' : 1
+                BinOp op='*' : 1 sf=2
                   .left:
                     Name id='i' : int
                   .right:
-                    DecLit text='1.5' : number
+                    DecLit text='1.5' coef=15 exp=-1 : number sf=2
             VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                BinOp op='*' : m
+                BinOp op='*' : m sf=2
                   .left:
                     IntLit value=2 : int
                   .right:
-                    DecLit text='1.5' : number
+                    DecLit text='1.5' coef=15 exp=-1 : number sf=2
             Print
               .value:
-                Name id='r' : 1
+                Name id='r' : 1 sf=r_sf
             Return
               .value:
                 IntLit value=0 : int

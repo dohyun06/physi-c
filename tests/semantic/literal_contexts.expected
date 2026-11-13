@@ -6,39 +6,39 @@ Program
           .stmts:
             VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                IntLit value=100 : m
+                IntLit value=100 : m sf=1
             VarDecl name='e' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                BinOp op='+' : m
+                BinOp op='+' : m sf=sf_add(d_sf, 2)
                   .left:
-                    Name id='d' : m
+                    Name id='d' : m sf=d_sf
                   .right:
-                    DecLit text='2.0' : m
+                    DecLit text='2.0' coef=20 exp=-1 : m sf=2
             VarDecl name='f' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                BinOp op='*' : m
+                BinOp op='*' : m sf=min(d_sf, 2)
                   .left:
-                    BinOp op='*' : m
+                    BinOp op='*' : m sf=min(d_sf, 2)
                       .left:
-                        DecLit text='2.0' : number
+                        DecLit text='2.0' coef=20 exp=-1 : number sf=2
                       .right:
-                        Name id='d' : m
+                        Name id='d' : m sf=d_sf
                   .right:
                     IntLit value=3 : int
             VarDecl name='r' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1, display='1')
               .init:
-                BinOp op='/' : 1
+                BinOp op='/' : 1 sf=2
                   .left:
-                    DecLit text='1.0' : number
+                    DecLit text='1.0' coef=10 exp=-1 : number sf=2
                   .right:
-                    DecLit text='3.0' : number
+                    DecLit text='3.0' coef=30 exp=-1 : number sf=2
             VarDecl name='p' : QuantityType(dimension=(-1,0,0,0,0,0,0), scale=1, display='1/m')
               .init:
-                BinOp op='/' : 1/m
+                BinOp op='/' : 1/m sf=min(d_sf, 2)
                   .left:
-                    DecLit text='1.0' : number
+                    DecLit text='1.0' coef=10 exp=-1 : number sf=2
                   .right:
-                    Name id='d' : m
+                    Name id='d' : m sf=d_sf
             VarDecl name='n' : int
               .init:
                 BinOp op='/' : int
@@ -50,9 +50,9 @@ Program
               .cond:
                 BinOp op='>' : int
                   .left:
-                    Name id='d' : m
+                    Name id='d' : m sf=d_sf
                   .right:
-                    DecLit text='50.0' : m
+                    DecLit text='50.0' coef=500 exp=-1 : m sf=3
               .then:
                 Print
                   .value:
@@ -60,3 +60,6 @@ Program
             Return
               .value:
                 IntLit value=0 : int
+Warning(line 2, col 13): ambiguous significant figures in '100'; write '100.' or '1.00e2' to state them
+   2 |     [m] d = 100;
+     |             ^^^

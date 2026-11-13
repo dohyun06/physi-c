@@ -1,0 +1,37 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='a' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='100.0' coef=1000 exp=-1 : m sf=4
+            VarDecl name='b' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='9.80' coef=980 exp=-2 : m sf=3
+            VarDecl name='c' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='1.00e2' coef=100 exp=0 : m sf=3
+            VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='100.' coef=100 exp=0 : m sf=3
+            VarDecl name='e' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='.5' coef=5 exp=-1 : m sf=1
+            VarDecl name='f' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='0.050' coef=50 exp=-3 : m sf=2
+            VarDecl name='g' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='3E-4' coef=3 exp=-4 : m sf=1
+            VarDecl name='r' : QuantityType(dimension=(0,0,0,0,0,0,0), scale=1, display='1')
+              .init:
+                BinOp op='/' : 1 sf=2
+                  .left:
+                    DecLit text='1.0' coef=10 exp=-1 : number sf=2
+                  .right:
+                    DecLit text='3.00' coef=300 exp=-2 : number sf=3
+            Return
+              .value:
+                IntLit value=0 : int

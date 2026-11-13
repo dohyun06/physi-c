@@ -1,0 +1,23 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='h' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=100 : m sf=1
+            VarDecl name='k' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=25 : m sf=2
+            VarDecl name='n' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                Neg : m sf=2
+                  .operand:
+                    IntLit value=120 : m sf=2
+            VarDecl name='z' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=0 : m sf=1
+            Return
+              .value:
+                IntLit value=0 : int

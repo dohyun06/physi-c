@@ -11,10 +11,10 @@ Program
               .stmts:
                 VarDecl name='a' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
                   .init:
-                    DecLit text='2.0' : m
+                    DecLit text='2.0' coef=20 exp=-1 : m sf=2
                 Print
                   .value:
-                    Name id='a' : m
+                    Name id='a' : m sf=a_sf
             Print
               .value:
                 Name id='a' : int

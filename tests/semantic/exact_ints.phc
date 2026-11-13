@@ -1,0 +1,10 @@
+int main() {
+    [m] d = 2.50;
+    int i = 4;
+    [m] y = d * 3;
+    [1] r = i * 1.5;
+    [1] s = i;
+    [1] u = r + i;
+    [m] w = -d / 2;
+    return 0;
+}

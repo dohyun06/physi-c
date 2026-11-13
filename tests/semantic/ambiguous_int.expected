@@ -1,0 +1,29 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='h' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=100 : m sf=1
+            VarDecl name='k' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=25 : m sf=2
+            VarDecl name='n' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                Neg : m sf=2
+                  .operand:
+                    IntLit value=120 : m sf=2
+            VarDecl name='z' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                IntLit value=0 : m sf=1
+            Return
+              .value:
+                IntLit value=0 : int
+Warning(line 2, col 13): ambiguous significant figures in '100'; write '100.' or '1.00e2' to state them
+   2 |     [m] h = 100;
+     |             ^^^
+Warning(line 4, col 14): ambiguous significant figures in '120'; write '120.' or '1.20e2' to state them
+   4 |     [m] n = -120;
+     |              ^^^

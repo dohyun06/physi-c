@@ -10,7 +10,7 @@ Program
               .target:
                 Name id='e' : J
               .value:
-                Name id='tq' : N*m
+                Name id='tq' : N*m sf=tq_sf
             Return
               .value:
                 IntLit value=0 : int

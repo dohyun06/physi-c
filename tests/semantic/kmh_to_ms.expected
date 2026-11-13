@@ -6,15 +6,15 @@ Program
           .stmts:
             VarDecl name='a' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=5/18, display='km/h')
               .init:
-                DecLit text='72.0' : km/h
+                DecLit text='72.0' coef=720 exp=-1 : km/h sf=3
             VarDecl name='b' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
               .init:
-                Convert factor=5/18 : m/s
+                Convert factor=5/18 : m/s sf=a_sf
                   .expr:
-                    Name id='a' : km/h
+                    Name id='a' : km/h sf=a_sf
             Print
               .value:
-                Name id='b' : m/s
+                Name id='b' : m/s sf=b_sf
             Return
               .value:
                 IntLit value=0 : int

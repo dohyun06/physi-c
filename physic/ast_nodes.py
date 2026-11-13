@@ -1,8 +1,8 @@
 """AST node definitions.
 
 Every node carries its source span (line, col, end_col) for error messages, and the
-checker fills in `ty`. Both are excluded from equality; dump() shows `ty` only once it is set
-(--emit=typed-ast), so golden AST files only show structure.
+checker fills in `ty` and the sigfig pass fills in `sf`. All are excluded from equality; dump()
+shows `ty`/`sf` only once they are set (--emit=typed-ast), so golden AST files only show structure.
 """
 
 from dataclasses import dataclass, field, fields
@@ -20,6 +20,7 @@ class Node:
     col: int = _pos()
     end_col: int = _pos()
     ty: object = field(default=None, kw_only=True, repr=False, compare=False)
+    sf: object = field(default=None, kw_only=True, repr=False, compare=False)
 
 
 # ---- unit expressions (inside [ ... ]) ----
@@ -74,6 +75,9 @@ class IntLit(Node):
 @dataclass
 class DecLit(Node):
     text: str        # kept verbatim: significant figures depend on how the literal was written
+    coef: int        # value = coef * 10**exp, coef holds every written digit (decimal_lit.py)
+    exp: int
+    sigfigs: int = field(repr=False)   # shown as sf= in typed-ast
 
 
 @dataclass
@@ -191,6 +195,8 @@ def dump(node, indent=0):
     if node.ty is not None:
         # declarations show the full QuantityType; expressions just the unit text
         head += " : " + (repr(node.ty) if isinstance(node, (VarDecl, ArrayDecl)) else str(node.ty))
+    if node.sf is not None:
+        head += f" sf={node.sf}"
     out = [pad + head]
     for name, value in children:
         if isinstance(value, list) and not value:

@@ -1,0 +1,4 @@
+// args: --precision=19
+int main() {
+    return 0;
+}

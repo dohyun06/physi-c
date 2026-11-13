@@ -147,7 +147,11 @@ class Checker:
             return e
         if e.ty is NUMBER or _is_int_literal(e):
             # A unit-less literal is read in the target's unit: [m] d = 100.0 means 100.0 m.
-            e.ty = target
+            # The type goes down through unary minus too, so the sigfig pass sees -100 as a quantity.
+            n = e
+            while isinstance(n, A.Neg):
+                n.ty, n = target, n.operand
+            n.ty = target
             return e
         # an int variable is exact and dimensionless: only a dimensionless quantity accepts it
         if e.ty is INT and target.same_dimension(DIMENSIONLESS):

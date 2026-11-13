@@ -5,7 +5,7 @@ import sys
 
 from . import ast_nodes, lexer_parser
 from .errors import CompileError
-from .semantic import checker
+from .semantic import checker, sigfigs
 
 EMITS = ["tokens", "ast", "typed-ast", "tac", "opt-tac", "asm"]
 
@@ -42,6 +42,8 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr):
         return 0
 
     program, warnings = checker.check(program)
+    # the ambiguity warning is about significant figures, so --sigfigs=off silences it
+    warnings += sigfigs.annotate(program, warn=args.sigfigs == "on")
     for w in warnings:
         print(w.format(source), file=err)
     if args.emit == "typed-ast":

@@ -1,0 +1,8 @@
+// args: --sigfigs=off
+int main() {
+    [m] h = 100;
+    [m] k = 25;
+    [m] n = -120;
+    [m] z = 0;
+    return 0;
+}

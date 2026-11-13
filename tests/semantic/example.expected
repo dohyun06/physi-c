@@ -6,32 +6,32 @@ Program
           .stmts:
             VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                DecLit text='100.0' : m
+                DecLit text='100.0' coef=1000 exp=-1 : m sf=4
             VarDecl name='t' : QuantityType(dimension=(0,0,1,0,0,0,0), scale=1, display='s')
               .init:
-                DecLit text='9.80' : s
+                DecLit text='9.80' coef=980 exp=-2 : s sf=3
             VarDecl name='trip' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1000, display='km')
               .init:
-                DecLit text='2.5' : km
+                DecLit text='2.5' coef=25 exp=-1 : km sf=2
             VarDecl name='g' : QuantityType(dimension=(1,0,-2,0,0,0,0), scale=1, display='m/s^2')
               .init:
-                DecLit text='9.81' : m/s^2
+                DecLit text='9.81' coef=981 exp=-2 : m/s^2 sf=3
             VarDecl name='v' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
               .init:
-                BinOp op='/' : m/s
+                BinOp op='/' : m/s sf=min(d_sf, t_sf)
                   .left:
-                    Name id='d' : m
+                    Name id='d' : m sf=d_sf
                   .right:
-                    Name id='t' : s
+                    Name id='t' : s sf=t_sf
             VarDecl name='total' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
               .init:
-                BinOp op='+' : m
+                BinOp op='+' : m sf=sf_add(d_sf, trip_sf)
                   .left:
-                    Name id='d' : m
+                    Name id='d' : m sf=d_sf
                   .right:
-                    Convert factor=1000 : m
+                    Convert factor=1000 : m sf=trip_sf
                       .expr:
-                        Name id='trip' : km
+                        Name id='trip' : km sf=trip_sf
             ArrayDecl name='xs' size=3 : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
             VarDecl name='i' : int
               .init:
@@ -54,9 +54,9 @@ Program
                           .index:
                             Name id='i' : int
                       .value:
-                        BinOp op='*' : m
+                        BinOp op='*' : m sf=total_sf
                           .left:
-                            Name id='total' : m
+                            Name id='total' : m sf=total_sf
                           .right:
                             Name id='i' : int
                     Assign
@@ -70,10 +70,10 @@ Program
                             IntLit value=1 : int
             Print
               .value:
-                Name id='v' : m/s
+                Name id='v' : m/s sf=v_sf
             Print
               .value:
-                Name id='total' : m
+                Name id='total' : m sf=total_sf
             Return
               .value:
                 IntLit value=0 : int
