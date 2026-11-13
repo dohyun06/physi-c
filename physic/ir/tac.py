@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Optional
 
 from .. import ast_nodes as A
+from ..errors import CompileError
 from ..semantic.checker import INT, NUMBER
 from ..semantic.sigfigs import EXACT, AddRule, Const, Min as SfMin, Var
 
@@ -408,6 +409,10 @@ class Lowering:
         # value * p/q: multiply by the numerator, then divide by the denominator, both exact
         x = self.as_dec(self.expr(e.expr), e.expr)
         for op, n in (("*", e.factor.numerator), ("/", e.factor.denominator)):
+            if n > 2**63 - 1:
+                # the runtime keeps decimal coefficients in int64 (e.g. Gm^3 -> m^3 needs 10^27)
+                raise CompileError("UnitError", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
+                                   e.line, e.col, max(e.end_col - e.col, 1))
             if n != 1:
                 t = self.temp("dec")
                 self.emit(Bin(t, op, x, DecConst(n, 0), "dec"))

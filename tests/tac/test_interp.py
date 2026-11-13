@@ -77,3 +77,10 @@ def test_loop_sf_changes():
 def test_print_with_sigfigs_is_m7():
     with pytest.raises(NotImplementedError):
         run(build(main("[m] d = 1.0; print(d);"), sf=True), sigfigs=True)
+
+
+@pytest.mark.parametrize("index", ["-1", "3"])
+def test_out_of_bounds_index_is_a_runtime_error(index):
+    # a Python list would quietly accept -1; the oracle must not
+    with pytest.raises(TacRuntimeError, match="out of bounds"):
+        run(build(main(f"    int xs[3];\n    int i = {index};\n    print(xs[i]);")))

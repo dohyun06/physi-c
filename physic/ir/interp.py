@@ -61,6 +61,13 @@ def _execute(func, precision, sigfigs, out):
             raise TacRuntimeError("runtime error: decimal division by zero")
         return {"+": ctx.add, "-": ctx.subtract, "*": ctx.multiply, "/": ctx.divide}[op](a, b)
 
+    def index(array, op):
+        # Python lists accept -1; the oracle must not silently read from the end of the array
+        i = val(op)
+        if not 0 <= i < len(env[array]):
+            raise TacRuntimeError(f"runtime error: index {i} out of bounds for {array}[{len(env[array])}]")
+        return i
+
     labels = {ins.name: i for i, ins in enumerate(func.code) if isinstance(ins, T.Label)}
     pc = 0
     while pc < len(func.code):
@@ -81,9 +88,9 @@ def _execute(func, precision, sigfigs, out):
                 raise TacRuntimeError(f"unknown function {ins.func}")
             env[ins.dst] = sf_add(*map(val, ins.args))
         elif isinstance(ins, T.Load):
-            env[ins.dst] = env[ins.array][val(ins.index)]
+            env[ins.dst] = env[ins.array][index(ins.array, ins.index)]
         elif isinstance(ins, T.Store):
-            env[ins.array][val(ins.index)] = val(ins.src)
+            env[ins.array][index(ins.array, ins.index)] = val(ins.src)
         elif isinstance(ins, T.Goto):
             pc = labels[ins.label]
         elif isinstance(ins, T.IfFalse):

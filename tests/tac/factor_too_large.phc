@@ -1,0 +1,6 @@
+// args: --sigfigs=off
+int main() {
+    [Gm^3] big = 1.0;
+    [m^3] small = big;
+    return 0;
+}
