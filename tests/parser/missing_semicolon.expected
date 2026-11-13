@@ -1,0 +1,4 @@
+SyntaxError(line 3, col 5): expected ';' but found 'return'
+   3 |     return i;
+     |     ^^^^^^
+[exit 1]

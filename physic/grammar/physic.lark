@@ -1,0 +1,83 @@
+// Physi-C grammar (Lark, LALR(1)).
+// Quantity types are written in square brackets: no C expression starts with '[',
+// so a statement beginning with '[' is unambiguously a declaration.
+
+start: func+
+
+func: "int" NAME "(" ")" block
+
+block: "{" stmt* "}"
+
+?stmt: decl
+     | assign
+     | if_stmt
+     | while_stmt
+     | print_stmt
+     | return_stmt
+     | block
+
+decl: type NAME ["=" expr] ";"           -> var_decl
+    | type NAME "[" INT_LIT "]" ";"      -> array_decl
+
+type: "int"                 -> int_type
+    | "auto"                -> auto_type
+    | "[" unit_expr "]"     -> quantity_type
+
+assign: lvalue "=" expr ";"
+?lvalue: name | index
+
+// "if" without "else" leaves the classic dangling-else shift/reduce conflict;
+// Lark's LALR resolves it by shifting, which binds else to the nearest if (C semantics).
+if_stmt: "if" "(" expr ")" stmt ["else" stmt]
+while_stmt: "while" "(" expr ")" stmt
+print_stmt: "print" "(" expr ")" ";"
+return_stmt: "return" [expr] ";"
+
+// Precedence climbs from comparison (loosest) to postfix indexing (tightest).
+?expr: comparison
+?comparison: sum
+           | sum COMPARE_OP sum      -> compare
+?sum: product
+    | sum PLUS product               -> binop
+    | sum MINUS product              -> binop
+?product: unary
+        | product STAR unary         -> binop
+        | product SLASH unary        -> binop
+?unary: postfix
+      | MINUS unary                  -> neg
+?postfix: atom
+        | index
+index: name "[" expr "]"
+?atom: INT_LIT                       -> int_lit
+     | DEC_LIT                       -> dec_lit
+     | name
+     | "(" expr ")"
+name: NAME
+
+// Unit expressions: m/s^2, kg*m/s^2, (km/h)^2, 1/s
+?unit_expr: unit_term
+          | unit_expr STAR unit_term        -> unit_bin
+          | unit_expr SLASH unit_term       -> unit_bin
+?unit_term: unit_atom
+          | unit_atom "^" [MINUS] INT_LIT   -> unit_pow
+?unit_atom: NAME                            -> unit_sym
+          | INT_LIT                         -> unit_one   // only "1" is valid; checked in the transformer
+          | "(" unit_expr ")"
+
+COMPARE_OP: "<=" | ">=" | "==" | "!=" | "<" | ">"
+PLUS: "+"
+MINUS: "-"
+STAR: "*"
+SLASH: "/"
+
+// A decimal literal has a '.' or an exponent; this decides significant figures later.
+DEC_LIT: /[0-9]+\.[0-9]*([eE][+-]?[0-9]+)?/ | /\.[0-9]+([eE][+-]?[0-9]+)?/ | /[0-9]+[eE][+-]?[0-9]+/
+INT_LIT: /[0-9]+/
+NAME: /[A-Za-z_][A-Za-z0-9_]*/
+
+COMMENT: "//" /[^\n]*/
+BLOCK_COMMENT: "/*" /(.|\n)*?/ "*/"
+%import common.WS
+%ignore WS
+%ignore COMMENT
+%ignore BLOCK_COMMENT

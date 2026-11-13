@@ -1,0 +1,37 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='a'
+              .type:
+                IntType
+              .init:
+                IntLit value=1
+            If
+              .cond:
+                BinOp op='>'
+                  .left:
+                    Name id='a'
+                  .right:
+                    IntLit value=0
+              .then:
+                If
+                  .cond:
+                    BinOp op='>'
+                      .left:
+                        Name id='a'
+                      .right:
+                        IntLit value=1
+                  .then:
+                    Print
+                      .value:
+                        Name id='a'
+                  .else_:
+                    Print
+                      .value:
+                        IntLit value=0
+            Return
+              .value:
+                IntLit value=0

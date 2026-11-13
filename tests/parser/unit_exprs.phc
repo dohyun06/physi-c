@@ -1,0 +1,7 @@
+int main() {
+    [kg*m/s^2] f;
+    [(km/h)^2] q;
+    [1/s] hz;
+    [m^-1] k;
+    return 0;
+}

@@ -1,0 +1,39 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='a'
+              .type:
+                IntType
+            Assign
+              .target:
+                Name id='a'
+              .value:
+                BinOp op='<'
+                  .left:
+                    BinOp op='+'
+                      .left:
+                        IntLit value=1
+                      .right:
+                        BinOp op='*'
+                          .left:
+                            IntLit value=2
+                          .right:
+                            Neg
+                              .operand:
+                                IntLit value=3
+                  .right:
+                    BinOp op='/'
+                      .left:
+                        BinOp op='-'
+                          .left:
+                            IntLit value=4
+                          .right:
+                            IntLit value=5
+                      .right:
+                        IntLit value=6
+            Return
+              .value:
+                Name id='a'

@@ -1,0 +1,51 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='f'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitBin op='/'
+                      .left:
+                        UnitBin op='*'
+                          .left:
+                            UnitSym symbol='kg'
+                          .right:
+                            UnitSym symbol='m'
+                      .right:
+                        UnitPow exp=2
+                          .base:
+                            UnitSym symbol='s'
+            VarDecl name='q'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitPow exp=2
+                      .base:
+                        UnitBin op='/'
+                          .left:
+                            UnitSym symbol='km'
+                          .right:
+                            UnitSym symbol='h'
+            VarDecl name='hz'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitBin op='/'
+                      .left:
+                        UnitOne
+                      .right:
+                        UnitSym symbol='s'
+            VarDecl name='k'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitPow exp=-1
+                      .base:
+                        UnitSym symbol='m'
+            Return
+              .value:
+                IntLit value=0

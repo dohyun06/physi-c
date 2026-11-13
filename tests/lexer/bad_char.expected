@@ -1,0 +1,4 @@
+LexError(line 2, col 18): unexpected character '$'
+   2 |     [m] d = 100.0$;
+     |                  ^
+[exit 1]

@@ -1,0 +1,4 @@
+int main() {
+    [m] d = 100.0$;
+    return 0;
+}

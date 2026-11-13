@@ -1,0 +1,111 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='d'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitSym symbol='m'
+              .init:
+                DecLit text='100.0'
+            VarDecl name='t'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitSym symbol='s'
+              .init:
+                DecLit text='9.80'
+            VarDecl name='trip'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitSym symbol='km'
+              .init:
+                DecLit text='2.5'
+            VarDecl name='g'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitBin op='/'
+                      .left:
+                        UnitSym symbol='m'
+                      .right:
+                        UnitPow exp=2
+                          .base:
+                            UnitSym symbol='s'
+              .init:
+                DecLit text='9.81'
+            VarDecl name='v'
+              .type:
+                AutoType
+              .init:
+                BinOp op='/'
+                  .left:
+                    Name id='d'
+                  .right:
+                    Name id='t'
+            VarDecl name='total'
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitSym symbol='m'
+              .init:
+                BinOp op='+'
+                  .left:
+                    Name id='d'
+                  .right:
+                    Name id='trip'
+            ArrayDecl name='xs' size=3
+              .type:
+                QuantityTypeSpec
+                  .unit:
+                    UnitSym symbol='m'
+            VarDecl name='i'
+              .type:
+                IntType
+              .init:
+                IntLit value=0
+            While
+              .cond:
+                BinOp op='<'
+                  .left:
+                    Name id='i'
+                  .right:
+                    IntLit value=3
+              .body:
+                Block
+                  .stmts:
+                    Assign
+                      .target:
+                        Index
+                          .base:
+                            Name id='xs'
+                          .index:
+                            Name id='i'
+                      .value:
+                        BinOp op='*'
+                          .left:
+                            Name id='total'
+                          .right:
+                            Name id='i'
+                    Assign
+                      .target:
+                        Name id='i'
+                      .value:
+                        BinOp op='+'
+                          .left:
+                            Name id='i'
+                          .right:
+                            IntLit value=1
+            Print
+              .value:
+                Name id='v'
+            Print
+              .value:
+                Name id='total'
+            Return
+              .value:
+                IntLit value=0

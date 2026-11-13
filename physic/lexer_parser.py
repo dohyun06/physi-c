@@ -1,0 +1,180 @@
+"""Lexing and parsing with Lark (LALR), plus the parse tree -> AST transform."""
+
+from pathlib import Path
+
+from lark import Lark, Transformer, v_args
+from lark.exceptions import UnexpectedCharacters, UnexpectedToken, VisitError
+from lark.lexer import PatternStr
+
+from . import ast_nodes as A
+from .errors import CompileError
+
+INT64_MAX = 2**63 - 1
+
+_parser = Lark(
+    (Path(__file__).parent / "grammar" / "physic.lark").read_text(encoding="utf-8"),
+    parser="lalr",
+    lexer="basic",
+    propagate_positions=True,
+    maybe_placeholders=True,
+)
+
+# When several tokens could come next, name the closing bracket first: an unclosed
+# bracket is by far the most common cause ("[m/s^2 g" -> expected ']').
+_PREFERRED = ["RSQB", "RPAR", "RBRACE", "SEMICOLON"]
+_FRIENDLY = {"NAME": "identifier", "INT_LIT": "integer", "DEC_LIT": "decimal", "COMPARE_OP": "comparison"}
+
+
+def _describe_terminal(name):
+    if name in _FRIENDLY:
+        return _FRIENDLY[name]
+    try:
+        pattern = _parser.get_terminal(name).pattern
+    except KeyError:
+        return name
+    return f"'{pattern.value}'" if isinstance(pattern, PatternStr) else name
+
+
+def _lex_error(e):
+    return CompileError("LexError", f"unexpected character '{e.char}'", e.line, e.column)
+
+
+def _syntax_error(e):
+    tok = e.token
+    if tok.type == "$END":
+        return CompileError("SyntaxError", "unexpected end of input", e.line if e.line > 0 else 0, e.column if e.column > 0 else 0)
+    # e.expected comes from an LALR state whose lookaheads were merged with other contexts,
+    # so it can list tokens that are not actually valid here; accepts() replays the parser
+    # on each candidate token and keeps only the truly acceptable ones.
+    expected = e.interactive_parser.accepts() - {"$END"} or e.expected
+    preferred = [t for t in _PREFERRED if t in expected]
+    if preferred:
+        want = _describe_terminal(preferred[0])
+    else:
+        want = "one of " + ", ".join(sorted(_describe_terminal(t) for t in expected))
+    return CompileError("SyntaxError", f"expected {want} but found '{tok}'", tok.line, tok.column, len(tok))
+
+
+def tokens(source):
+    """Token list for --emit=tokens (comments and whitespace already dropped)."""
+    try:
+        return list(_parser.lex(source))
+    except UnexpectedCharacters as e:
+        raise _lex_error(e) from None
+
+
+def parse(source):
+    """Source text -> A.Program. Raises CompileError (LexError / SyntaxError)."""
+    try:
+        tree = _parser.parse(source)
+    except UnexpectedCharacters as e:
+        raise _lex_error(e) from None
+    except UnexpectedToken as e:
+        raise _syntax_error(e) from None
+    try:
+        return ToAST().transform(tree)
+    except VisitError as e:
+        if isinstance(e.orig_exc, CompileError):
+            raise e.orig_exc from None
+        raise
+
+
+def _span(meta_or_tok):
+    """Position kwargs for an AST node from a Lark Meta or Token."""
+    m = meta_or_tok
+    if getattr(m, "empty", False):
+        return {}
+    end_col = m.end_column if m.end_line == m.line else m.column + 1
+    return {"line": m.line, "col": m.column, "end_col": end_col}
+
+
+@v_args(meta=True)
+class ToAST(Transformer):
+    """Each method receives the already-transformed children of one grammar rule."""
+
+    def start(self, meta, funcs):
+        return A.Program(funcs, **_span(meta))
+
+    def func(self, meta, c):
+        name, body = c
+        return A.Function(str(name), body, **_span(meta))
+
+    def block(self, meta, stmts):
+        return A.Block(stmts, **_span(meta))
+
+    # declarations and types
+    def var_decl(self, meta, c):
+        type_, name, init = c
+        return A.VarDecl(type_, str(name), init, **_span(meta))
+
+    def array_decl(self, meta, c):
+        type_, name, size = c
+        return A.ArrayDecl(type_, str(name), int(size), **_span(meta))
+
+    def int_type(self, meta, _):
+        return A.IntType(**_span(meta))
+
+    def auto_type(self, meta, _):
+        return A.AutoType(**_span(meta))
+
+    def quantity_type(self, meta, c):
+        return A.QuantityTypeSpec(c[0], **_span(meta))
+
+    # unit expressions
+    def unit_sym(self, meta, c):
+        return A.UnitSym(str(c[0]), **_span(c[0]))
+
+    def unit_one(self, meta, c):
+        if c[0] != "1":
+            raise CompileError("SyntaxError", f"only '1' may appear as a number in a unit, found '{c[0]}'",
+                               c[0].line, c[0].column, len(c[0]))
+        return A.UnitOne(**_span(c[0]))
+
+    def unit_pow(self, meta, c):
+        base, minus, exp = c
+        return A.UnitPow(base, -int(exp) if minus else int(exp), **_span(meta))
+
+    def unit_bin(self, meta, c):
+        left, op, right = c
+        return A.UnitBin(str(op), left, right, **_span(meta))
+
+    # statements
+    def assign(self, meta, c):
+        return A.Assign(c[0], c[1], **_span(meta))
+
+    def if_stmt(self, meta, c):
+        return A.If(c[0], c[1], c[2], **_span(meta))
+
+    def while_stmt(self, meta, c):
+        return A.While(c[0], c[1], **_span(meta))
+
+    def print_stmt(self, meta, c):
+        return A.Print(c[0], **_span(meta))
+
+    def return_stmt(self, meta, c):
+        return A.Return(c[0], **_span(meta))
+
+    # expressions
+    def binop(self, meta, c):
+        left, op, right = c
+        return A.BinOp(str(op), left, right, **_span(meta))
+
+    compare = binop
+
+    def neg(self, meta, c):
+        return A.Neg(c[1], **_span(meta))
+
+    def index(self, meta, c):
+        return A.Index(c[0], c[1], **_span(meta))
+
+    def name(self, meta, c):
+        return A.Name(str(c[0]), **_span(c[0]))
+
+    def int_lit(self, meta, c):
+        tok = c[0]
+        if int(tok) > INT64_MAX:
+            raise CompileError("LexError", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
+        return A.IntLit(int(tok), **_span(tok))
+
+    def dec_lit(self, meta, c):
+        return A.DecLit(str(c[0]), **_span(c[0]))
