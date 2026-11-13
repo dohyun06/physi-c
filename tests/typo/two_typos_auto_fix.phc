@@ -1,0 +1,8 @@
+// args: --auto-fix
+int main() {
+    [m] distance = 6.0;
+    [s] time = 2.0;
+    auto v = distnce / time;
+    [m] back = v * tme;
+    return 0;
+}

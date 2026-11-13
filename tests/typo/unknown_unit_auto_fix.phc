@@ -1,0 +1,7 @@
+// args: --auto-fix
+int main() {
+    [m] d = 6.0;
+    [sx] t = 2.0;
+    auto v = d / t;
+    return 0;
+}

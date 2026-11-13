@@ -1,0 +1,8 @@
+// args: --auto-fix
+int main() {
+    [m/s] velocity = 3.0;
+    [m] velocity2 = 1.0;
+    [s] t = 2.0;
+    [m] dist = velocty * t;
+    return 0;
+}

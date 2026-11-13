@@ -1,0 +1,6 @@
+// args: --auto-fix
+int main() {
+    [s] time = 2.0;
+    [m] d = tme * 3.0;
+    return 0;
+}

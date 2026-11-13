@@ -1,5 +1,18 @@
 """Diagnostics shared by every phase: kind, message, and a source position."""
 
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class TypoSite:
+    """Attached to an error as `e.typo` when a misspelling may be the cause (semantic/typo.py)."""
+    kind: str                 # "name" or "unit"
+    line: int
+    col: int
+    wrong: str
+    candidates: Optional[dict] = None   # kind "name": visible names -> Symbol
+
 
 class CompileError(Exception):
     """kind is one of LexError, SyntaxError, UnitError, NameError, TypeError, Warning."""

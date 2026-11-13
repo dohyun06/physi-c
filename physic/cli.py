@@ -5,7 +5,7 @@ import sys
 
 from . import ast_nodes, lexer_parser
 from .errors import CompileError
-from .semantic import checker, sigfigs
+from .semantic import sigfigs, typo
 
 EMITS = ["tokens", "ast", "typed-ast", "tac", "opt-tac", "asm"]
 
@@ -25,7 +25,7 @@ def build_arg_parser():
     return p
 
 
-def compile_source(source, args, out=sys.stdout, err=sys.stderr):
+def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):
     """Run phases up to args.emit. Returns the exit code."""
     if not 1 <= args.precision <= 18:
         # coefficients are int64 (~18 decimal digits), so wider precision cannot be represented
@@ -41,7 +41,7 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr):
         print(ast_nodes.dump(program), file=out)
         return 0
 
-    program, warnings = checker.check(program)
+    program, warnings = typo.check_with_fixes(program, args, source, stdin, err)
     # the ambiguity warning is about significant figures, so --sigfigs=off silences it
     warnings += sigfigs.annotate(program, warn=args.sigfigs == "on")
     for w in warnings:
@@ -53,7 +53,7 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr):
     raise CompileError("Error", f"phase '{args.emit or 'codegen'}' is not implemented yet")
 
 
-def main(argv=None, out=sys.stdout, err=sys.stderr):
+def main(argv=None, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):
     args = build_arg_parser().parse_args(argv)
     try:
         with open(args.source, encoding="utf-8") as f:
@@ -62,7 +62,9 @@ def main(argv=None, out=sys.stdout, err=sys.stderr):
         print(f"Error: cannot read {args.source}: {e.strerror}", file=err)
         return 1
     try:
-        return compile_source(source, args, out, err)
+        return compile_source(source, args, out, err, stdin)
+    except typo.Stop:
+        return 1
     except CompileError as e:
         print(e.format(source), file=err)
         return 1

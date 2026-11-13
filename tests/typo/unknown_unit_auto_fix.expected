@@ -1,0 +1,23 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='6.0' coef=60 exp=-1 : m sf=2
+            VarDecl name='t' : QuantityType(dimension=(0,0,1,0,0,0,0), scale=1, display='s')
+              .init:
+                DecLit text='2.0' coef=20 exp=-1 : s sf=2
+            VarDecl name='v' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
+              .init:
+                BinOp op='/' : m/s sf=min(d_sf, t_sf)
+                  .left:
+                    Name id='d' : m sf=d_sf
+                  .right:
+                    Name id='t' : s sf=t_sf
+            Return
+              .value:
+                IntLit value=0 : int
+auto-fix: 'sx' -> 's' (line 4, col 6)

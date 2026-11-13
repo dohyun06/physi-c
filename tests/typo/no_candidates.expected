@@ -1,0 +1,4 @@
+NameError(line 3, col 13): 'zzzzzz' is not declared
+   3 |     [m] q = zzzzzz * 2.0;
+     |             ^^^^^^
+[exit 1]

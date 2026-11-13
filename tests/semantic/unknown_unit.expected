@@ -1,4 +1,13 @@
 UnitError(line 2, col 6): unknown unit 'mx'
    2 |     [mx] z = 1.0;
      |      ^^
+Did you mean:
+  [1] m  : m                      <- dimension matches
+  [2] mA : 1/1000 A               <- dimension matches
+  [3] mC : 1/1000 s*A             <- dimension matches
+  [4] mJ : 1/1000 m^2*kg/s^2      <- dimension matches
+  [5] mK : 1/1000 K               <- dimension matches
+  [6] mN : 1/1000 m*kg/s^2        <- dimension matches
+  [7] mV : 1/1000 m^2*kg/(s^3*A)  <- dimension matches
+  [8] mW : 1/1000 m^2*kg/s^3      <- dimension matches
 [exit 1]

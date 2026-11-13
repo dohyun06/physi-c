@@ -1,0 +1,7 @@
+NameError(line 6, col 16): 'velocty' is not declared
+   6 |     [m] dist = velocty * t;
+     |                ^^^^^^^
+Did you mean:
+  [1] velocity  : m/s  <- dimension matches
+  [2] velocity2 : m    (mismatch: cannot assign m*s to m)
+[exit 1]

@@ -1,0 +1,31 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='distance' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='6.0' coef=60 exp=-1 : m sf=2
+            VarDecl name='time' : QuantityType(dimension=(0,0,1,0,0,0,0), scale=1, display='s')
+              .init:
+                DecLit text='2.0' coef=20 exp=-1 : s sf=2
+            VarDecl name='v' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
+              .init:
+                BinOp op='/' : m/s sf=min(distance_sf, time_sf)
+                  .left:
+                    Name id='distance' : m sf=distance_sf
+                  .right:
+                    Name id='time' : s sf=time_sf
+            VarDecl name='back' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='*' : m sf=min(v_sf, time_sf)
+                  .left:
+                    Name id='v' : m/s sf=v_sf
+                  .right:
+                    Name id='time' : s sf=time_sf
+            Return
+              .value:
+                IntLit value=0 : int
+auto-fix: 'distnce' -> 'distance' (line 5, col 14)
+auto-fix: 'tme' -> 'time' (line 6, col 20)

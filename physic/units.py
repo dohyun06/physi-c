@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from . import ast_nodes as A
-from .errors import CompileError
+from .errors import CompileError, TypoSite
 
 # Dimension vector order: (m, kg, s, A, K, mol, cd)
 BASE_NAMES = ("m", "kg", "s", "A", "K", "mol", "cd")
@@ -120,7 +120,9 @@ def eval_unit(node):
     if isinstance(node, A.UnitSym):
         parts = split_symbol(node.symbol)
         if parts is None:
-            raise CompileError("UnitError", f"unknown unit '{node.symbol}'", node.line, node.col, len(node.symbol))
+            e = CompileError("UnitError", f"unknown unit '{node.symbol}'", node.line, node.col, len(node.symbol))
+            e.typo = TypoSite("unit", node.line, node.col, node.symbol)
+            raise e
         return QuantityType.from_symbol(*parts)
     if isinstance(node, A.UnitPow):
         return eval_unit(node.base) ** node.exp

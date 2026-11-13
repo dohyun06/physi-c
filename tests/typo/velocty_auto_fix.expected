@@ -1,0 +1,26 @@
+Program
+  .funcs:
+    Function name='main'
+      .body:
+        Block
+          .stmts:
+            VarDecl name='velocity' : QuantityType(dimension=(1,0,-1,0,0,0,0), scale=1, display='m/s')
+              .init:
+                DecLit text='3.0' coef=30 exp=-1 : m/s sf=2
+            VarDecl name='velocity2' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                DecLit text='1.0' coef=10 exp=-1 : m sf=2
+            VarDecl name='t' : QuantityType(dimension=(0,0,1,0,0,0,0), scale=1, display='s')
+              .init:
+                DecLit text='2.0' coef=20 exp=-1 : s sf=2
+            VarDecl name='dist' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')
+              .init:
+                BinOp op='*' : m sf=min(velocity_sf, t_sf)
+                  .left:
+                    Name id='velocity' : m/s sf=velocity_sf
+                  .right:
+                    Name id='t' : s sf=t_sf
+            Return
+              .value:
+                IntLit value=0 : int
+auto-fix: 'velocty' -> 'velocity' (line 6, col 16)

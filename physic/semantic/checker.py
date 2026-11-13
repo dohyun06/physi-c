@@ -8,7 +8,7 @@ Types:
 """
 
 from .. import ast_nodes as A
-from ..errors import CompileError
+from ..errors import CompileError, TypoSite
 from ..units import DIMENSIONLESS, QuantityType, eval_unit
 from .symbols import Symbol, SymbolTable
 
@@ -48,12 +48,17 @@ class Checker:
     def __init__(self):
         self.symbols = SymbolTable()
         self.warnings = []
+        self.current = None   # statement (or if/while condition) being checked, for the typo fixer
 
     def check_program(self, prog):
         if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
             f = next((f for f in prog.funcs if f.name != "main"), prog.funcs[-1])
             raise _err("NameError", "a program must contain exactly one function, int main()", f)
-        self.block(prog.funcs[0].body)
+        try:
+            self.block(prog.funcs[0].body)
+        except CompileError as e:
+            e.stmt = self.current
+            raise
         return prog
 
     # ---------- statements ----------
@@ -65,6 +70,8 @@ class Checker:
         self.symbols.pop()
 
     def stmt(self, s):
+        if not isinstance(s, (A.Block, A.If, A.While)):
+            self.current = s
         getattr(self, "stmt_" + type(s).__name__)(s)
 
     def stmt_Block(self, s):
@@ -122,6 +129,7 @@ class Checker:
             s.value = self.coerce(self.expr(s.value), INT, s)
 
     def condition(self, e):
+        self.current = e
         e = self.expr(e)
         if e.ty is not INT:
             raise _err("TypeError", f"condition must be an int or a comparison, not {e.ty}", e)
@@ -173,7 +181,9 @@ class Checker:
     def _lookup(self, name_node):
         sym = self.symbols.lookup(name_node.id)
         if sym is None:
-            raise _err("NameError", f"'{name_node.id}' is not declared", name_node)
+            e = _err("NameError", f"'{name_node.id}' is not declared", name_node)
+            e.typo = TypoSite("name", name_node.line, name_node.col, name_node.id, self.symbols.visible())
+            raise e
         return sym
 
     def expr_Name(self, e):
