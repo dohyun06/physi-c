@@ -89,10 +89,20 @@ def test_loop_sf_changes():
     ("1235.5", 4, "1236"),
     ("5.0", 99, "5.0"),             # exact: like --sigfigs=off
     ("0.0", 1, "0.0"),              # zero keeps its exponent
-    ("123456789012345678901", 20, "1.23456789012345679e20"),   # n' = min(n, 18)
+    ("123456789012345678901", 20, "1.23456789012345679e20"),   # n' = min(n, precision 18)
 ])
 def test_format_sigfigs(x, n, expected):
-    assert format_sigfigs(Decimal(x), n) == expected
+    assert format_sigfigs(Decimal(x), n, 18) == expected
+
+
+@pytest.mark.parametrize("x, n, precision, expected", [
+    ("2.4691", 9, 5, "2.4691"),         # not padded to 9 figures: only 5 were computed
+    ("2.46913578", 9, 5, "2.4691"),
+    ("2600.0", 2, 5, "2.6e3"),          # n below the precision: unchanged
+    ("5.0", 99, 1, "5.0"),              # exact: like --sigfigs=off
+])
+def test_format_sigfigs_capped_at_precision(x, n, precision, expected):
+    assert format_sigfigs(Decimal(x), n, precision) == expected
 
 
 def test_print_with_sigfigs():

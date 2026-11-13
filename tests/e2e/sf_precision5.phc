@@ -1,5 +1,5 @@
 // args: --precision=5
-// the counts (9) exceed the precision: the 5-digit result is padded with zeros to 9 figures
+// the counts (9) exceed the precision: printing shows at most 5 figures, never digits that were not computed
 int main() {
     [m] a = 1.23456789;
     [m] b = 2.00000000;

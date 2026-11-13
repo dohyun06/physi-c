@@ -649,11 +649,12 @@ phc_sf_add:
         ret
 
 # phc_print_dec_sf(coef, exp, n, unit): print with n significant figures, like
-# interp.format_sigfigs (DESIGN.md 짠11).
+# interp.format_sigfigs (DESIGN.md §11).
 #   - n >= 99 (exact) or a zero value: exactly like phc_print_dec (--sigfigs=off).
-#   - n' = min(n, 18); round |coef| to n' digits (round_prec: HALF_EVEN, may carry 9.96 -> 10),
+#   - n' = min(n, phc_precision): no digits beyond what was computed; round |coef| to n' digits
+#     (round_prec: HALF_EVEN, may carry 9.96 -> 10),
 #     then pad with zeros to exactly n' digits: mag *= 10^(n' - d), exp -= n' - d. Now exp is
-#     the lsd and mag < 10^18 < 2^63, so the padding never leaves 64 bits (that is why n' <= 18).
+#     the lsd and mag < 10^18 < 2^63, so the padding never leaves 64 bits (phc_precision <= 18).
 #   - lsd <= 0: plain notation, phc_print_dec(+/-mag, lsd, unit)   10.2, 0.00123, 10
 #   - lsd >= 1: scientific, first digit '.' other n'-1 digits 'e' msd   2.6e3, 3e3
         .globl  phc_print_dec_sf
@@ -666,7 +667,7 @@ phc_print_dec_sf:
         jmp     phc_print_dec
 2:      SAVE_REGS
         mov     %rcx, %r13              # r13 = unit
-        mov     $18, %eax
+        mov     phc_precision(%rip), %rax
         cmp     %rax, %rdx
         cmovg   %rax, %rdx
         mov     %rdx, %r12              # r12 = n'

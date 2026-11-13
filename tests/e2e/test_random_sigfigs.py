@@ -3,7 +3,8 @@
 With a fixed seed, one program per precision declares [m] variables from random literals (1..18
 digits, trailing zeros, exponents, ambiguous ints like 1200), combines them with + - * / and
 exact int multipliers, and prints each result with the default --sigfigs=on. The binary's output
-must equal the TAC interpreter's line by line (Python decimal values + format_sigfigs).
+must equal the TAC interpreter's line by line (Python decimal values + format_sigfigs, which caps
+the printed count at the precision, so precision 7 exercises the cap).
 A zero difference times a negative value is -0 in Python but 0 in the runtime (DESIGN.md §10),
 so the oracle's zeros are compared without their sign.
 """
