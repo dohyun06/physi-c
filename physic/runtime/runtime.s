@@ -587,7 +587,8 @@ put_digits:
 .endm
 
 # msd: rax = position of the most significant digit of the decimal at (rdi), the x in 10^x:
-#   msd = digits(|coef|) - 1 + exp, and msd(0) = 0 (as interp._msd).
+#   msd = digits(|coef|) - 1 + exp, and msd(0) = exp (as interp._msd / Decimal.adjusted()):
+#   0.0 has its last written digit at 10^-1, so 0.0 + 1.23 must keep the tenths -> 1.2.
 # Clobbers r8-r11.
 msd:
         mov     (%rdi), %r8
@@ -600,7 +601,7 @@ msd:
         dec     %rax
         add     8(%rdi), %rax
         ret
-2:      xor     %eax, %eax
+2:      mov     8(%rdi), %rax
         ret
 
 # phc_sf_add(&a, a_n, &b, b_n, &r) -> rax: significant figures of r = a +/- b (interp.sf_add).

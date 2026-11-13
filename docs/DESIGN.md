@@ -201,7 +201,7 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
   만들 때 반올림하지 않는다. 그래서 테스트가 같은 계산을 Python `decimal`로 직접 해서 비교할 수 있다.
 - int는 int64 C 의미: 나눗셈은 0 쪽으로 버림(`-7 / 2 == -3`), 넘치면 2의 보수로 감김. 0으로 나누면 int·dec 모두 런타임 에러.
 - `--sigfigs=off` 출력: dec는 `format(v, 'f')`(지수 표기 없이), 뒤에 공백과 단위(무차원·int는 단위 없음). print 하나가 한 줄.
-- `Min`과 `sf_add`(7절의 lsd 규칙, msd(0) = 0)도 실행한다. sigfigs 모드의 print는 `format_sigfigs`(11절, M7)로 출력하고,
+- `Min`과 `sf_add`(7절의 lsd 규칙, msd(0) = 0의 지수)도 실행한다. sigfigs 모드의 print는 `format_sigfigs`(11절, M7)로 출력하고,
   테스트는 `run_vars()`로 최종 sf 값도 확인한다(예제의 `v_sf == 3`, `total_sf == 2`).
 
 ### 한계
@@ -320,7 +320,7 @@ libc는 출력(`printf`, `putchar`, `fputs`, `fflush`)과 `exit`만 쓴다. 목�
 
 ### 런타임
 
-- **`phc_sf_add(&a, a_n, &b, b_n, &r)` → rax.** `interp.sf_add`와 같다. msd = digits(|coef|) − 1 + exp, msd(0) = 0,
+- **`phc_sf_add(&a, a_n, &b, b_n, &r)` → rax.** `interp.sf_add`와 같다. msd = digits(|coef|) − 1 + exp, msd(0) = exp(`0.0` → −1, `Decimal.adjusted()`와 같음. 처음엔 0으로 둬서 `0.0 + 1.23`이 `1`로 나왔다),
   lsd = msd − n + 1. 개수가 99 이상인 피연산자는 건너뛰고, 둘 다 정확하면 99, 결과는 [1, 99]로 자른다.
   decimal 세 개를 값으로 넘기면 (coef, exp) × 3 + 개수 2 = 8개라 System V의 정수 인자 레지스터 6개를 넘어 스택 인자가 필요하다.
   주소로 넘기면 5개라 레지스터에 다 들어간다. 모든 값이 이미 스택 슬롯에 있으니 `leaq`만 하면 된다. 상수 피연산자(`s + 10.`의

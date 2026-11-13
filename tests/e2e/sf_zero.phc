@@ -1,0 +1,9 @@
+int main() {
+    [m] z = 0.0;
+    [m] w = 0.00;
+    print(z + 1.23);
+    print(w + 1.234);
+    print(1.0 - 1.0);
+    print((1.0 - 1.0) + 2.345);
+    return 0;
+}

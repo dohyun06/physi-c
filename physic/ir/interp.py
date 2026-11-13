@@ -26,7 +26,8 @@ def _wrap(n):
 
 
 def _msd(x):
-    return x.adjusted() if x != 0 else 0
+    # Decimal.adjusted() of a zero is its exponent: 0.0 -> -1, so 0.0 + 1.23 keeps the tenths
+    return x.adjusted()
 
 
 def sf_add(a, a_n, b, b_n, r):
