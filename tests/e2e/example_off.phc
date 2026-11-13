@@ -1,0 +1,15 @@
+// args: --sigfigs=off
+int main() {
+    [m] d = 100.0;
+    [s] t = 9.80;
+    [km] trip = 2.5;
+    [m/s^2] g = 9.81;
+    auto v = d / t;
+    [m] total = d + trip;
+    [m] xs[3];
+    int i = 0;
+    while (i < 3) { xs[i] = total * i; i = i + 1; }
+    print(v);
+    print(total);
+    return 0;
+}

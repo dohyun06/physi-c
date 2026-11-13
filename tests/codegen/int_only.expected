@@ -1,0 +1,62 @@
+        .text
+        .globl main
+main:
+        pushq %rbp
+        movq %rsp, %rbp
+        subq $48, %rsp
+        # zero every slot: uninitialized variables and arrays start at 0
+        leaq -48(%rbp), %rdi
+        xorl %eax, %eax
+        movl $6, %ecx
+        rep stosq
+        # --precision=14
+        movq $14, phc_precision(%rip)
+        # a = 7
+        movq $7, %rax
+        movq %rax, -8(%rbp)
+        # t1 = a * 3
+        movq -8(%rbp), %rax
+        movq $3, %rcx
+        imulq %rcx, %rax
+        movq %rax, -16(%rbp)
+        # t2 = t1 - 1
+        movq -16(%rbp), %rax
+        movq $1, %rcx
+        subq %rcx, %rax
+        movq %rax, -24(%rbp)
+        # b = t2
+        movq -24(%rbp), %rax
+        movq %rax, -32(%rbp)
+        # t3 = - 2
+        movq $2, %rax
+        negq %rax
+        movq %rax, -40(%rbp)
+        # t4 = b / t3
+        movq -32(%rbp), %rax
+        movq -40(%rbp), %rcx
+        testq %rcx, %rcx
+        jz .Lmain_div_zero
+        cmpq $-1, %rcx
+        jne 1f
+        negq %rax
+        jmp 2f
+1:
+        cqto
+        idivq %rcx
+2:
+        movq %rax, -48(%rbp)
+        # print t4
+        movq -48(%rbp), %rsi
+        leaq .Lstr0(%rip), %rdi
+        xorl %eax, %eax
+        call printf@PLT
+        # return b
+        movq -32(%rbp), %rax
+        leave
+        ret
+.Lmain_div_zero:
+        call phc_int_div_zero
+        .section .rodata
+.Lstr0:
+        .string "%ld\n"
+        .section .note.GNU-stack,"",@progbits

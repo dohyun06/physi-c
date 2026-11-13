@@ -1,0 +1,17 @@
+// args: --sigfigs=off
+int main() {
+    [m] a = -2.5;
+    [m] b = 4.0;
+    print(a);
+    print(a - b);
+    print(b - 10.0);
+    print(a * b);
+    print(a / b);
+    print(-a / 3.0);
+    print(-(a + b));
+    print(1.0 - 1.0);
+    print(-0.05 * 0.1);
+    if (a < b) print(1); else print(0);
+    if (a > -3.0) print(1); else print(0);
+    return 0;
+}

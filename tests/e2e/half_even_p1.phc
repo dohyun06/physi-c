@@ -1,0 +1,10 @@
+// args: --sigfigs=off --precision=1
+int main() {
+    print(2.5e0 * 1.0);
+    print(3.5e0 * 1.0);
+    print(2.51 * 1.0);
+    print(9.5 * 1.0);
+    print(1.0 / 3.0);
+    print(2.0 / 3.0);
+    return 0;
+}

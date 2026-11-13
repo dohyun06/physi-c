@@ -1,0 +1,22 @@
+// args: --sigfigs=off
+int main() {
+    int a = -7;
+    print(a / 2);
+    print(7 / -2);
+    print(-7 / -2);
+    print(2 + 3 * 4 - 10 / 3);
+    print((2 + 3) * 4);
+    print(-a * 3 - 1);
+    int big = 9223372036854775807;
+    print(big + 1);
+    print(big * 2);
+    print(4000000000 * 3);
+    print(1 < 2);
+    print(3 <= 2);
+    print(5 == 5);
+    print(5 != 5);
+    print(2 >= 3);
+    if (a > 0) print(1); else print(0);
+    if (a) print(10);
+    return 0;
+}

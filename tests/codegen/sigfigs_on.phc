@@ -1,0 +1,5 @@
+int main() {
+    [m] d = 100.0;
+    print(d);
+    return 0;
+}

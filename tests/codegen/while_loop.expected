@@ -1,0 +1,96 @@
+        .text
+        .globl main
+main:
+        pushq %rbp
+        movq %rsp, %rbp
+        subq $128, %rsp
+        # zero every slot: uninitialized variables and arrays start at 0
+        leaq -128(%rbp), %rdi
+        xorl %eax, %eax
+        movl $16, %ecx
+        rep stosq
+        # --precision=14
+        movq $14, phc_precision(%rip)
+        # step = 1.5
+        movq $15, %rax
+        movq $-1, %rdx
+        movq %rax, -16(%rbp)
+        movq %rdx, -8(%rbp)
+        # i = 0
+        movq $0, %rax
+        movq %rax, -56(%rbp)
+
+.Lmain_L1:
+        # ifFalse i < 2 goto L2
+        movq -56(%rbp), %rax
+        movq $2, %rcx
+        cmpq %rcx, %rax
+        jge .Lmain_L2
+        # t1 = itod i
+        movq -56(%rbp), %rax
+        movq %rax, -72(%rbp)
+        movq $0, -64(%rbp)
+        # t2 = step * t1
+        movq -16(%rbp), %rdi
+        movq -8(%rbp), %rsi
+        movq -72(%rbp), %rdx
+        movq -64(%rbp), %rcx
+        call phc_dec_mul
+        movq %rax, -88(%rbp)
+        movq %rdx, -80(%rbp)
+        # xs[i] = t2
+        movq -88(%rbp), %rax
+        movq -80(%rbp), %rdx
+        movq -56(%rbp), %rcx
+        shlq $4, %rcx
+        movq %rax, -48(%rbp,%rcx)
+        movq %rdx, -40(%rbp,%rcx)
+        # t3 = i + 1
+        movq -56(%rbp), %rax
+        movq $1, %rcx
+        addq %rcx, %rax
+        movq %rax, -96(%rbp)
+        # i = t3
+        movq -96(%rbp), %rax
+        movq %rax, -56(%rbp)
+        # goto L1
+        jmp .Lmain_L1
+
+.Lmain_L2:
+        # t4 = xs[1]
+        movq $1, %rcx
+        shlq $4, %rcx
+        movq -48(%rbp,%rcx), %rax
+        movq -40(%rbp,%rcx), %rdx
+        movq %rax, -112(%rbp)
+        movq %rdx, -104(%rbp)
+        # ifFalse t4 > 1.0 goto L3
+        movq -112(%rbp), %rdi
+        movq -104(%rbp), %rsi
+        movq $10, %rdx
+        movq $-1, %rcx
+        call phc_dec_cmp
+        cmpl $0, %eax
+        jle .Lmain_L3
+        # t5 = xs[1]
+        movq $1, %rcx
+        shlq $4, %rcx
+        movq -48(%rbp,%rcx), %rax
+        movq -40(%rbp,%rcx), %rdx
+        movq %rax, -128(%rbp)
+        movq %rdx, -120(%rbp)
+        # print t5 "m"
+        movq -128(%rbp), %rdi
+        movq -120(%rbp), %rsi
+        leaq .Lstr0(%rip), %rdx
+        call phc_print_dec
+
+.Lmain_L3:
+        # return 0
+        movq $0, %rax
+        leave
+        ret
+        .section .rodata
+.Lstr0:
+        .string "m"
+        .section .note.GNU-stack,"",@progbits

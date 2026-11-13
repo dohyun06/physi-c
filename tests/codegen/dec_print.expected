@@ -1,0 +1,57 @@
+        .text
+        .globl main
+main:
+        pushq %rbp
+        movq %rsp, %rbp
+        subq $64, %rsp
+        # zero every slot: uninitialized variables and arrays start at 0
+        leaq -64(%rbp), %rdi
+        xorl %eax, %eax
+        movl $8, %ecx
+        rep stosq
+        # --precision=10
+        movq $10, phc_precision(%rip)
+        # d = 100.0
+        movq $1000, %rax
+        movq $-1, %rdx
+        movq %rax, -16(%rbp)
+        movq %rdx, -8(%rbp)
+        # t = 9.80
+        movq $980, %rax
+        movq $-2, %rdx
+        movq %rax, -32(%rbp)
+        movq %rdx, -24(%rbp)
+        # t1 = d / t
+        movq -16(%rbp), %rdi
+        movq -8(%rbp), %rsi
+        movq -32(%rbp), %rdx
+        movq -24(%rbp), %rcx
+        call phc_dec_div
+        movq %rax, -48(%rbp)
+        movq %rdx, -40(%rbp)
+        # print t1 "m/s"
+        movq -48(%rbp), %rdi
+        movq -40(%rbp), %rsi
+        leaq .Lstr0(%rip), %rdx
+        call phc_print_dec
+        # t2 = - d
+        movq -16(%rbp), %rdi
+        movq -8(%rbp), %rsi
+        call phc_dec_neg
+        movq %rax, -64(%rbp)
+        movq %rdx, -56(%rbp)
+        # print t2 "m"
+        movq -64(%rbp), %rdi
+        movq -56(%rbp), %rsi
+        leaq .Lstr1(%rip), %rdx
+        call phc_print_dec
+        # return 0
+        movq $0, %rax
+        leave
+        ret
+        .section .rodata
+.Lstr0:
+        .string "m/s"
+.Lstr1:
+        .string "m"
+        .section .note.GNU-stack,"",@progbits

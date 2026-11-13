@@ -1,0 +1,8 @@
+// args: --sigfigs=off
+int main() {
+    print(1.5);
+    [s] z = 0.0;
+    print(2.0 / z);
+    print(3.0);
+    return 0;
+}

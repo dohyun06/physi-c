@@ -3,7 +3,8 @@
 import argparse
 import sys
 
-from . import ast_nodes, lexer_parser
+from . import ast_nodes, lexer_parser, toolchain
+from .codegen import x86_64
 from .errors import CompileError
 from .ir import tac
 from .semantic import sigfigs, typo
@@ -56,7 +57,18 @@ def compile_source(source, args, out=sys.stdout, err=sys.stderr, stdin=sys.stdin
         print(func, file=out)
         return 0
 
-    raise CompileError("Error", f"phase '{args.emit or 'codegen'}' is not implemented yet")
+    if args.emit == "opt-tac":
+        raise CompileError("Error", "phase 'opt-tac' is not implemented yet")
+
+    asm = x86_64.generate(func, args.precision)
+    if args.emit == "asm":
+        print(asm, file=out, end="")
+        return 0
+    try:
+        toolchain.assemble_and_link(asm, args.output)
+    except toolchain.ToolchainError as e:
+        raise CompileError("Error", str(e))
+    return 0
 
 
 def main(argv=None, out=sys.stdout, err=sys.stderr, stdin=sys.stdin):

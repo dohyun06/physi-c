@@ -1,0 +1,10 @@
+// args: --sigfigs=off
+int main() {
+    int n;
+    [s] t;
+    [m] xs[2];
+    print(n);
+    print(t);
+    print(xs[1]);
+    return 0;
+}

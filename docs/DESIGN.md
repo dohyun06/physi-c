@@ -207,3 +207,75 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
 ### 한계
 
 - 배열 인덱스 범위 검사가 없다(C와 같음). 인터프리터는 Python 리스트라 범위 밖이면 예외이거나 음수 인덱스가 뒤에서 읽힌다.
+
+## 10. x86-64 코드 생성과 런타임 (M6, `physic/codegen/x86_64.py`, `physic/runtime/runtime.s`, `physic/toolchain.py`)
+
+- **M6은 `--sigfigs=off`만 컴파일한다.** 코드 생성과 decimal 런타임이 가장 위험한 부분이라, 유효숫자(`sf_add`, 유효숫자 출력)를
+  얹기 전에 값 계산만 끝까지 맞춰 두려는 것이다. `--sigfigs=on`에서 `sf_add` 호출이나 sf가 붙은 `print`가 나오면
+  `Error: --sigfigs=on code generation is not implemented yet (M7)`.
+- **스택 슬롯 방식**: TAC 변수와 임시마다 `main` 프레임에 슬롯 하나(int 8바이트, dec 16바이트, 배열은 크기 × 원소).
+  명령마다 피연산자를 레지스터로 읽고, 계산하고, 슬롯에 다시 쓴다. 레지스터 할당이 없어 단순하고 틀리기 어렵다.
+  먼저 맞게 만들고, 명령 수는 M8 최적화에서 잰다. 각 TAC 명령은 주석(`# t3 = d + t2`)으로 asm 위에 남겨 데모에서 읽을 수 있게 했다.
+- **AT&T 문법, System V AMD64 ABI, PIE**: 데이터는 RIP 상대 주소, libc는 `call printf@PLT`. `main`은 `push %rbp` 뒤
+  16의 배수만큼 `sub`하고 그 뒤로 push가 없어서 모든 call에서 스택이 16바이트 정렬이다.
+- **진입 시**: 프레임 전체를 `rep stosq`로 0으로 채운다(미초기화 변수·배열 = 0). 채움 값이 있는 배열(`xs_sf`=99)은 그 뒤에 채운다.
+  그리고 `--precision` 값을 `phc_precision`에 저장한다.
+- **int**: `add/sub/imul`은 인라인(2의 보수 감김). `/`는 `cqto; idivq`(0 쪽 버림, C와 같음). 0으로 나누면
+  `phc_int_div_zero`(런타임 에러, 종료 코드 1). `x / -1`은 `neg`로 처리한다. `INT64_MIN / -1`에서 `idiv`가 SIGFPE를 내지만
+  인터프리터는 감김 결과를 내기 때문이다. `min`은 `cmp` + `cmovg`. 비교 분기는 `cmp` 뒤 뒤집은 조건 점프(`<` → `jge`).
+- **dec 값 = (coef, exp)** 두 qword, 값 = coef × 10^exp(7절 리터럴 표현 그대로). 연산은 런타임 함수를 부른다:
+  `(ca, ea, cb, eb)`를 `rdi, rsi, rdx, rcx`로 넘기고 결과는 `rax`(coef):`rdx`(exp)로 받는다. System V가 INTEGER 두 개짜리
+  16바이트 구조체를 돌려주는 방식과 같아서 C에서 봐도 `struct { long coef, exp; }`를 반환하는 함수다.
+  `itod`는 인라인(coef = i, exp = 0), dec 복사는 두 qword 복사(Python 대입처럼 반올림 없음), 단항 `-`는 `phc_dec_neg`
+  (Python의 `-x`는 context로 반올림한다). dec 비교 분기는 `phc_dec_cmp`(-1/0/1)를 0과 비교한다.
+- **print**: int는 `printf("%ld\n")`, dec는 `phc_print_dec(coef, exp, unit)`이 `format(Decimal, 'f')`와 같은 글자를 `putchar`로
+  내고, 단위가 있으면 `printf(" %s\n", unit)`. 단위 문자열은 `.rodata`.
+- **precision은 런타임 전역 변수** `phc_precision`(runtime.s의 `.data`, 기본 14)이다. runtime.s는 모든 프로그램이 함께 쓰는
+  손으로 쓴 파일 하나라서 precision을 상수로 박아 넣을 수 없다. 컴파일러는 `main` 시작에서 한 번 값을 쓸 뿐이다.
+
+### decimal 런타임 (손으로 쓴 어셈블리)
+
+과제 규칙상 decimal 산술을 C로 쓰고 gcc로 컴파일하면 안 된다. 그래서 `runtime.s`를 직접 썼고 gcc는 어셈블·링크만 한다.
+libc는 출력(`printf`, `putchar`, `fputs`, `fflush`)과 `exit`만 쓴다. 목표는 Python `Context(prec=N, ROUND_HALF_EVEN)`와
+같은 결과다(N = 1..18, 피연산자 coef는 int64). 내부는 부호(rbx) + 부호 없는 크기(64비트, 또는 r9:r8의 128비트)로 계산한다.
+
+- **반올림 `round`**: 자릿수 d를 10^k 표(128비트, k = 0..38)로 센다. d ≤ prec면 그대로(정확한 지수 유지, `100.0 + 2500 → 2600.0`).
+  아니면 k = d − prec 자리를 버리고 exp += k. 아래 k−1자리는 "0이 아닌 게 있나"만 중요하므로 나누면서 나머지를 sticky에 OR하고,
+  마지막으로 10으로 한 번 더 나눠 반올림 자리 rd를 얻는다. rd > 5이거나, rd = 5이고 (sticky 또는 몫이 홀수)면 올린다(HALF_EVEN).
+  올림으로 99..9가 10^prec이 되면 10으로 한 번 더 나누고 exp + 1. 10^(k−1)이 64비트를 넘을 수 있어 19자리씩 나눈다.
+- **128비트 ÷ 64비트**: `div`는 rdx:rax를 나누지만 몫이 64비트를 넘으면 예외다. 그래서 64비트 "자리"로 긴 나눗셈을 한다.
+  상위 qword ÷ m → 몫 상위와 나머지 r1(< m), (r1:하위) ÷ m → 몫 하위. r1 < m이라 두 번째 몫은 64비트에 들어간다.
+- **덧셈·뺄셈**: 뺄셈은 b의 부호를 뒤집은 덧셈. 지수가 큰 쪽을 a로 두고 diff = ea − eb만큼 |ca|에 10^diff를 곱해(128비트) 맞춘 뒤
+  같은 부호면 더하고, 다르면 큰 크기에서 작은 크기를 뺀다. digits(ca) + diff ≤ 38이면 정확히 계산된다.
+  더 벌어지면 b가 a에 비해 아주 작다. 이때 a를 21자리로 늘리고(지수 s = ea + digits(ca) − 21) b를 지수 s의 sticky ±1로 바꾼다.
+  이유: a는 u = 10^(s+1)의 배수이고 |b| < u라서 정확한 값은 a와 a ± u 사이에 있다. a ± 1(10^s 단위)도 그 사이에 있다.
+  결과가 20자리 이상이고 prec ≤ 18이라 반올림이 2자리 이상을 버리므로, 반올림 경계(마지막 남는 자리의 반·한 단위)는 모두 u의 배수다.
+  a와 a ± u 사이에는 경계가 없으니 두 값은 같은 쪽으로 반올림된다. b = 0이면 sticky 0으로 역시 정확하고, a = 0이면 늘리지 않는다.
+- **곱셈**: `mul`로 |ca| × |cb|의 정확한 128비트 곱(< 2^126), exp = ea + eb, 부호는 XOR, 그리고 반올림 한 번.
+- **나눗셈**: CPython `Decimal.__truediv__`와 같은 단계. shift = digits(cb) − digits(ca) + prec + 1, exp = (ea − eb) − shift,
+  (q, r) = divmod(|ca| × 10^shift, |cb|) (shift < 0이면 |cb| × 10^−shift로 나눔). q는 prec+1 또는 prec+2자리라 반올림이 항상
+  한 자리 이상 버리고, r ≠ 0은 sticky가 된다. 피제수는 digits(cb) + prec + 1 ≤ 38자리라 128비트에 들어간다.
+  r = 0이면 정확한 몫이므로 exp가 이상적 지수 ea − eb에 닿을 때까지만 끝의 0을 지운다(`72000.0/3600 = 20.0`, `1.0/4.0 = 0.25`,
+  `10.0/2.0 = 5`). 0으로 나누면 `runtime error: decimal division by zero`, 종료 코드 1.
+- **비교**: `a − b`를 계산해 부호만 본다. 반올림은 0이 아닌 값의 부호를 바꾸거나 0으로 만들지 않으므로 정확한 차의 부호와 같다.
+- **런타임 에러**는 `fflush(NULL)`로 그때까지의 stdout을 먼저 내보낸 뒤 stderr에 메시지를 쓰고 `exit(1)`. 출력 순서가 인터프리터와 같다.
+
+### 툴체인과 테스트
+
+- `toolchain.py`: Linux x86-64에 gcc가 있으면 직접, 아니면(개발 PC는 Windows) Docker `gcc:14` 컨테이너에서
+  `gcc -o out out.s runtime.s`. 생성한 asm은 `-o` 옆에 `<out>.s`로 남는다. 둘 다 없으면 `Error: ... no toolchain`.
+- `tests/codegen/`: `--emit=asm` 골든 3개(int만, dec 연산 + print, while + 배열)와 sigfigs=on 에러 하나. 코드 배치를 고정한다.
+- `tests/e2e/`: 프로그램마다 바이너리를 실제로 실행해 `.expected` **그리고** TAC 인터프리터 출력과 비교한다. 모든 프로그램을
+  `docker run` 한 번으로 빌드·실행한다. 툴체인이 없으면(Codex 샌드박스) 모듈째 skip.
+- `tests/e2e/test_random_decimal.py`: 고정 시드로 precision 14, 7, 18마다 무작위 식 200개(+ − × ÷, 단항 −, 1~18자리 계수,
+  지수 ±60, 중첩)를 출력하는 프로그램을 만들어 Python `decimal`로 직접 계산한 값과 줄마다 비교한다. 런타임이 맞다는 주된 증거다.
+  개발 중에는 precision 1~18 × 시드 3개 × 1500줄(긴 계수와 짧은 계수 두 벌, 총 162,000줄)도 돌려 불일치 0을 확인했다.
+
+### 한계
+
+- 배열 인덱스 범위 검사 없음(C와 같음).
+- **−0이 없다.** 결과가 0이면 항상 +0이다. Python은 `-1.5 * 0.0` → `-0.00`처럼 음의 0을 내므로 이런 경우 출력이 `0.00`으로 다르다.
+- 지수 범위를 검사하지 않는다(int64 지수, Python의 Emax/Emin 999999 초과 처리 없음). 실제 물리 계산에서는 닿지 않는다.
+- coef가 정확히 `INT64_MIN`인 값(`itod`로만 생김)은 크기를 부호 없는 2^63으로 다뤄 계산은 맞지만, 반올림 없이 그대로 출력·복사된다
+  (Python도 상수·복사는 반올림하지 않으므로 같다).
+- 코드 크기·속도 최적화 없음(M8).
