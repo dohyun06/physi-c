@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from physic.cli import main
-from physic.semantic.typo import edit_distance
+from physic.cli import build_arg_parser, compile_source, main
+from physic.errors import CompileError
+from physic.semantic.typo import Stop, edit_distance
 
 VELOCTY = Path(__file__).parent / "velocty_no_interactive.phc"
 
@@ -63,18 +64,25 @@ def test_superscript_digit_reprompts_instead_of_crashing():
     assert code == 0 and err.count("> ") == 2
 
 
-def _repeated_typo(tmp_path, n):
-    src = tmp_path / "many.phc"
-    src.write_text("int main() {\n    int velocity = 1;\n" + "    print(velocty);\n" * n + "    return 0;\n}\n")
+def _repeated_typo(n):
+    # compiled from a string, not a temp file, so the suite also runs in Codex's read-only sandbox
+    source = "int main() {\n    int velocity = 1;\n" + "    print(velocty);\n" * n + "    return 0;\n}\n"
+    args = build_arg_parser().parse_args(["-", "--emit=typed-ast", "--auto-fix"])
     out, err = io.StringIO(), io.StringIO()
-    return main([str(src), "--emit=typed-ast", "--auto-fix"], out, err), err.getvalue()
+    try:
+        code = compile_source(source, args, out, err)
+    except (CompileError, Stop) as e:
+        if isinstance(e, CompileError):
+            print(e.format(source), file=err)
+        code = 1
+    return code, err.getvalue()
 
 
-def test_twenty_fixes_are_allowed(tmp_path):
-    code, err = _repeated_typo(tmp_path, 20)
+def test_twenty_fixes_are_allowed():
+    code, err = _repeated_typo(20)
     assert code == 0 and err.count("auto-fix:") == 20
 
 
-def test_twenty_one_fixes_give_up(tmp_path):
-    code, err = _repeated_typo(tmp_path, 21)
+def test_twenty_one_fixes_give_up():
+    code, err = _repeated_typo(21)
     assert code == 1 and "gave up after 20 typo fixes" in err
