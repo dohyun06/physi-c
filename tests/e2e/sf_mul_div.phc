@@ -1,0 +1,12 @@
+int main() {
+    [m/s^2] g = 9.80;
+    [s] t = 2.0;
+    [m/s] v = g * t;
+    print(v);
+    print(g / t);
+    [m] d = 100.0;
+    [s] t2 = 9.8;
+    print(d / t2);
+    print(d / 9.80);
+    return 0;
+}

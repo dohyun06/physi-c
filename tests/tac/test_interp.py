@@ -7,7 +7,7 @@ import pytest
 
 from physic import lexer_parser
 from physic.ir import tac
-from physic.ir.interp import TacRuntimeError, run, run_vars
+from physic.ir.interp import TacRuntimeError, format_sigfigs, run, run_vars
 from physic.semantic import checker, sigfigs
 
 EXAMPLE = (Path(__file__).parent / "example_on.phc").read_text(encoding="utf-8")
@@ -74,9 +74,29 @@ def test_loop_sf_changes():
     assert env["s"] == Decimal("12.5") and env["s_sf"] == 3
 
 
-def test_print_with_sigfigs_is_m7():
-    with pytest.raises(NotImplementedError):
-        run(build(main("[m] d = 1.0; print(d);"), sf=True), sigfigs=True)
+@pytest.mark.parametrize("x, n, expected", [
+    ("10.204081632653", 3, "10.2"),
+    ("2600.0", 2, "2.6e3"),         # lsd at 10^2: scientific
+    ("100", 3, "100"),              # lsd at 10^0: plain
+    ("100", 2, "1.0e2"),
+    ("100.00", 1, "1e2"),           # one figure: no point
+    ("9.96", 2, "10"),              # rounding carries to 1.0E+1, lsd 10^0
+    ("99.96", 2, "1.0e2"),          # carries to 1.0E+2, lsd 10^1
+    ("0.0012345", 3, "0.00123"),
+    ("2.5", 3, "2.50"),             # padded to 3 digits
+    ("-2600.0", 2, "-2.6e3"),
+    ("1234.5", 4, "1234"),          # HALF_EVEN tie -> even
+    ("1235.5", 4, "1236"),
+    ("5.0", 99, "5.0"),             # exact: like --sigfigs=off
+    ("0.0", 1, "0.0"),              # zero keeps its exponent
+    ("123456789012345678901", 20, "1.23456789012345679e20"),   # n' = min(n, 18)
+])
+def test_format_sigfigs(x, n, expected):
+    assert format_sigfigs(Decimal(x), n) == expected
+
+
+def test_print_with_sigfigs():
+    assert run(build(EXAMPLE, sf=True), sigfigs=True) == "10.2 m/s\n2.6e3 m\n"
 
 
 @pytest.mark.parametrize("index", ["-1", "3"])

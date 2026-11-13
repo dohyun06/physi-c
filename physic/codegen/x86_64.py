@@ -5,16 +5,11 @@ size x element). Each TAC instruction loads its operands into registers, operate
 the result back. int arithmetic is inline; dec arithmetic calls physic/runtime/runtime.s.
 """
 
-from ..errors import CompileError
 from ..ir import tac as T
 
 JUMP_IF_FALSE = {"<": "jge", ">": "jle", "<=": "jg", ">=": "jl", "==": "jne", "!=": "je"}
 DEC_FUNCS = {"+": "phc_dec_add", "-": "phc_dec_sub", "*": "phc_dec_mul", "/": "phc_dec_div"}
 INT_OPS = {"+": "addq", "-": "subq", "*": "imulq"}
-
-
-def _not_yet():
-    return CompileError("Error", "--sigfigs=on code generation is not implemented yet (M7)")
 
 
 def _asm_string(s):
@@ -27,6 +22,7 @@ class Codegen:
         self.precision = precision
         self.out = []
         self.strings = {}       # unit text -> label
+        self.decs = {}          # (coef, exp) -> label of a .rodata constant (sf_add needs an address)
         self.slots = {}         # name -> offset from %rbp (lowest address of the slot)
         self.uses_div_zero = False
         size = 0
@@ -64,6 +60,16 @@ class Codegen:
         else:
             self.emit(f"movq {self.slots[op]}(%rbp), {coef}")
             self.emit(f"movq {self.slots[op] + 8}(%rbp), {exp}")
+
+    def dec_addr(self, op, reg):
+        """Address of a dec operand: its stack slot, or a .rodata copy of a constant."""
+        if isinstance(op, T.DecConst):
+            key = (op.coef, op.exp)
+            if key not in self.decs:
+                self.decs[key] = f".Ldec{len(self.decs)}"
+            self.emit(f"leaq {self.decs[key]}(%rip), {reg}")
+        else:
+            self.emit(f"leaq {self.slots[op]}(%rbp), {reg}")
 
     def store_int(self, name, reg="%rax"):
         self.emit(f"movq {reg}, {self.slots[name]}(%rbp)")
@@ -106,8 +112,14 @@ class Codegen:
         if self.uses_div_zero:
             self.out.append(self.label("div_zero") + ":")
             self.emit("call phc_int_div_zero")
-        if self.strings:
+        if self.strings or self.decs:
             self.out.append("        .section .rodata")
+        if self.decs:
+            self.emit(".p2align 3")
+            for (coef, exp), lab in self.decs.items():
+                self.out.append(f"{lab}:")
+                self.emit(f".quad {coef}, {exp}")
+        if self.strings:
             for text, lab in self.strings.items():
                 self.out.append(f"{lab}:")
                 self.emit(f".string {_asm_string(text)}")
@@ -169,7 +181,15 @@ class Codegen:
         self.store_int(ins.dst)
 
     def ins_Call(self, ins):
-        raise _not_yet()
+        # the only call is sf_add(a, a_sf, b, b_sf, r); the runtime takes the decimals by address
+        a, a_sf, b, b_sf, r = ins.args
+        self.dec_addr(a, "%rdi")
+        self.load_int(a_sf, "%rsi")
+        self.dec_addr(b, "%rdx")
+        self.load_int(b_sf, "%rcx")
+        self.dec_addr(r, "%r8")
+        self.emit("call phc_sf_add")
+        self.store_int(ins.dst)
 
     def element(self, array, index, reg):
         """Address operand of array[index]; the index goes in reg (no bounds check)."""
@@ -216,8 +236,12 @@ class Codegen:
         self.emit(f"{JUMP_IF_FALSE[ins.op]} {self.label(ins.label)}")
 
     def ins_Print(self, ins):
-        if ins.sf is not None:
-            raise _not_yet()
+        if ins.kind == "dec" and ins.sf is not None:
+            self.load_dec(ins.value, "%rdi", "%rsi")
+            self.load_int(ins.sf, "%rdx")
+            self.emit(f"leaq {self.string(ins.unit)}(%rip), %rcx")
+            self.emit("call phc_print_dec_sf")
+            return
         if ins.kind == "dec":
             self.load_dec(ins.value, "%rdi", "%rsi")
             self.emit(f"leaq {self.string(ins.unit)}(%rip), %rdx")

@@ -1,0 +1,10 @@
+// rounding to the count can carry into a new digit
+int main() {
+    [m] a = 9.96;
+    print(a * 1.0);
+    [m] b = 99.96;
+    print(b * 1.0);
+    [m] c = 999.5;
+    print(c * 1.00);
+    return 0;
+}

@@ -1,0 +1,7 @@
+// `100` has 1 significant figure (the compiler warns on stderr; only the program's output is checked)
+int main() {
+    [m] h = 100;
+    print(h * 1.00);
+    print(h);
+    return 0;
+}

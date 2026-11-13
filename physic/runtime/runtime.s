@@ -12,6 +12,8 @@
 #   phc_dec_neg(ca, ea)                     -> rax:rdx (Python's unary minus rounds too)
 #   phc_dec_cmp(ca, ea, cb, eb)             -> eax = -1, 0 or 1
 #   phc_print_dec(coef, exp, unit)          prints like format(Decimal, 'f') [+ " " unit] + "\n"
+#   phc_print_dec_sf(coef, exp, n, unit)    prints with n significant figures (DESIGN.md §11)
+#   phc_sf_add(&a, a_n, &b, b_n, &r)        -> rax = significant figures of r = a +/- b
 #   phc_int_div_zero()                      runtime error, exit 1
 #
 # Internally the arithmetic works in sign-magnitude form: a sign bit (in rbx) and an unsigned
@@ -73,6 +75,12 @@ msg_int_div_zero:
         .string "runtime error: integer division by zero\n"
 fmt_unit:
         .string " %s\n"
+fmt_sci:                            # sign, first digit, '.', n-1 more digits, 'e', exponent
+        .string "%s%ld.%0*lde%ld"
+fmt_sci1:                           # one significant figure: no point
+        .string "%s%lde%ld"
+str_minus:
+        .string "-"
 
         .text
 
@@ -143,6 +151,8 @@ mulpow10:
 # ---------------------------------------------------------------- rounding
 
 # round: round the magnitude r9:r8 at exponent rsi to phc_precision digits, ROUND_HALF_EVEN.
+# round_prec: the same with the precision in rdx (1..18) instead; phc_print_dec_sf uses it to
+# round to a significant-figure count. The precision is kept on the stack while rounding.
 # rdi = sticky: 1 if the true value is a little above r9:r8 (a nonzero remainder that was
 # already dropped, see phc_dec_div). Result: rax = magnitude (<= precision digits), rdx = exp.
 # Clobbers rcx, rsi, rdi, r8-r11.
@@ -156,11 +166,15 @@ mulpow10:
 #   below is an exact tie and goes to the even neighbour.
 #   A round up of 99..9 gives 10^prec (prec+1 digits); that is 10^(prec-1) at exp+1.
 round:
+        mov     phc_precision(%rip), %rdx
+round_prec:
+        push    %rdx                            # (%rsp) = prec
         call    digits128
-        sub     phc_precision(%rip), %rax       # k = d - prec
+        sub     (%rsp), %rax                    # k = d - prec
         jg      1f
         mov     %r8, %rax                       # fits: no rounding
         mov     %rsi, %rdx
+        add     $8, %rsp
         ret
 1:      add     %rax, %rsi                      # exp += k
         lea     -1(%rax), %r11                  # k - 1 digits go into sticky
@@ -189,7 +203,7 @@ round:
         test    $1, %r8
         jz      5f                              #   exact tie, q even: keep
 4:      inc     %r8
-        mov     phc_precision(%rip), %rcx
+        mov     (%rsp), %rcx
         shl     $4, %rcx
         lea     pow10(%rip), %rax
         cmp     (%rax,%rcx), %r8                # carried to 10^prec?
@@ -202,6 +216,7 @@ round:
         inc     %rsi
 5:      mov     %r8, %rax
         mov     %rsi, %rdx
+        add     $8, %rsp
         ret
 
 # Shared tail of the arithmetic routines: round r9:r8 at exp rsi (sticky rdi), apply the
@@ -523,20 +538,28 @@ phc_print_dec:
         jmp     8b
 10:     mov     %r15, %rbx
         call    put_digits
-9:      cmpb    $0, (%r13)
-        je      11f
-        lea     fmt_unit(%rip), %rdi    # printf(" %s\n", unit)
-        mov     %r13, %rsi
-        xor     %eax, %eax
-        call    printf@PLT
-        jmp     12f
-11:     PUTC    10                      # newline
-12:     add     $32, %rsp
+9:      call    put_unit
+        add     $32, %rsp
         pop     %r15
         pop     %r14
         pop     %r13
         pop     %r12
         pop     %rbx
+        ret
+
+# put_unit: printf(" %s\n", r13) if the unit r13 is not empty, else just a newline.
+# Same alignment trick as put_digits.
+put_unit:
+        sub     $8, %rsp
+        cmpb    $0, (%r13)
+        je      1f
+        lea     fmt_unit(%rip), %rdi
+        mov     %r13, %rsi
+        xor     %eax, %eax
+        call    printf@PLT
+        jmp     2f
+1:      PUTC    10                      # newline
+2:      add     $8, %rsp
         ret
 
 # put_digits: putchar rbx characters starting at r14 (r14 advances). The extra 8 bytes keep
@@ -551,6 +574,155 @@ put_digits:
         dec     %rbx
         jmp     1b
 2:      add     $8, %rsp
+        ret
+
+# ---------------------------------------------------------------- significant figures
+
+.macro RESTORE_REGS
+        pop     %r15
+        pop     %r14
+        pop     %r13
+        pop     %r12
+        pop     %rbx
+.endm
+
+# msd: rax = position of the most significant digit of the decimal at (rdi), the x in 10^x:
+#   msd = digits(|coef|) - 1 + exp, and msd(0) = 0 (as interp._msd).
+# Clobbers r8-r11.
+msd:
+        mov     (%rdi), %r8
+        test    %r8, %r8
+        jz      2f
+        jns     1f
+        neg     %r8
+1:      xor     %r9d, %r9d
+        call    digits128
+        dec     %rax
+        add     8(%rdi), %rax
+        ret
+2:      xor     %eax, %eax
+        ret
+
+# phc_sf_add(&a, a_n, &b, b_n, &r) -> rax: significant figures of r = a +/- b (interp.sf_add).
+# The last significant digit of x with n figures is lsd = msd(x) - n + 1; the result keeps the
+# higher lsd of the two operands, so its count is msd(r) - max(lsd_a, lsd_b) + 1, clamped to
+# [1, 99]. An exact operand (n >= 99) puts no limit and is skipped; both exact -> 99.
+# The decimals are passed by address (three 16-byte slots would need 6 registers + stack args);
+# five pointer/count arguments fit the System V argument registers.
+        .globl  phc_sf_add
+phc_sf_add:
+        SAVE_REGS
+        mov     %rdx, %r12              # r12 = &b, r13 = b_n, r14 = &r
+        mov     %rcx, %r13
+        mov     %r8, %r14
+        movabs  $0x8000000000000000, %r15       # r15 = max lsd so far; INT64_MIN = none yet
+        cmp     $99, %rsi
+        jge     1f
+        call    msd                     # lsd_a = msd(a) - a_n + 1
+        sub     %rsi, %rax
+        inc     %rax
+        mov     %rax, %r15
+1:      cmp     $99, %r13
+        jge     2f
+        mov     %r12, %rdi
+        call    msd                     # lsd_b = msd(b) - b_n + 1
+        sub     %r13, %rax
+        inc     %rax
+        cmp     %r15, %rax
+        cmovl   %r15, %rax
+        mov     %rax, %r15
+2:      mov     $99, %eax
+        movabs  $0x8000000000000000, %rcx
+        cmp     %rcx, %r15
+        je      4f                      # both exact
+        mov     %r14, %rdi
+        call    msd                     # count = msd(r) - lsd + 1
+        sub     %r15, %rax
+        inc     %rax
+        mov     $1, %ecx
+        cmp     %rcx, %rax
+        cmovl   %rcx, %rax              # at least 1
+        mov     $99, %ecx
+        cmp     %rcx, %rax
+        cmovg   %rcx, %rax              # at most 99
+4:      RESTORE_REGS
+        ret
+
+# phc_print_dec_sf(coef, exp, n, unit): print with n significant figures, like
+# interp.format_sigfigs (DESIGN.md 짠11).
+#   - n >= 99 (exact) or a zero value: exactly like phc_print_dec (--sigfigs=off).
+#   - n' = min(n, 18); round |coef| to n' digits (round_prec: HALF_EVEN, may carry 9.96 -> 10),
+#     then pad with zeros to exactly n' digits: mag *= 10^(n' - d), exp -= n' - d. Now exp is
+#     the lsd and mag < 10^18 < 2^63, so the padding never leaves 64 bits (that is why n' <= 18).
+#   - lsd <= 0: plain notation, phc_print_dec(+/-mag, lsd, unit)   10.2, 0.00123, 10
+#   - lsd >= 1: scientific, first digit '.' other n'-1 digits 'e' msd   2.6e3, 3e3
+        .globl  phc_print_dec_sf
+phc_print_dec_sf:
+        cmp     $99, %rdx
+        jge     1f
+        test    %rdi, %rdi
+        jnz     2f
+1:      mov     %rcx, %rdx              # exact or zero: phc_print_dec(coef, exp, unit)
+        jmp     phc_print_dec
+2:      SAVE_REGS
+        mov     %rcx, %r13              # r13 = unit
+        mov     $18, %eax
+        cmp     %rax, %rdx
+        cmovg   %rax, %rdx
+        mov     %rdx, %r12              # r12 = n'
+        xor     %ebx, %ebx              # rbx = sign, r8 = |coef|
+        mov     %rdi, %r8
+        test    %r8, %r8
+        jns     3f
+        neg     %r8
+        mov     $1, %ebx
+3:      xor     %r9d, %r9d
+        xor     %edi, %edi              # no sticky: the value is exact
+        call    round_prec              # rax = magnitude (<= n' digits), rdx = exp
+        mov     %rdx, %r15              # r15 = exp
+        mov     %rax, %r8
+        call    digits128               # r9 is 0 from round_prec
+        mov     %r12, %r11
+        sub     %rax, %r11              # pad by k = n' - d >= 0 zeros
+        sub     %r11, %r15              # r15 = lsd
+        call    mulpow10                # r8 = mag with exactly n' digits
+        mov     %r8, %r14
+        test    %r15, %r15
+        jg      5f
+        mov     %r14, %rdi              # lsd <= 0: plain notation
+        test    %rbx, %rbx
+        jz      4f
+        neg     %rdi
+4:      mov     %r15, %rsi
+        mov     %r13, %rdx
+        RESTORE_REGS
+        jmp     phc_print_dec
+5:      lea     -1(%r15,%r12), %r9      # lsd >= 1: msd = lsd + n' - 1
+        lea     str_minus+1(%rip), %rsi # "" (the NUL after "-")
+        test    %rbx, %rbx
+        jz      6f
+        lea     str_minus(%rip), %rsi
+6:      cmp     $1, %r12
+        jne     7f
+        lea     fmt_sci1(%rip), %rdi    # printf("%s%lde%ld", sign, mag, msd)
+        mov     %r14, %rdx
+        mov     %r9, %rcx
+        jmp     8f
+7:      lea     -1(%r12), %rcx          # split mag = first * 10^(n'-1) + rest
+        shl     $4, %rcx
+        lea     pow10(%rip), %rax
+        mov     (%rax,%rcx), %rcx
+        mov     %r14, %rax
+        xor     %edx, %edx
+        div     %rcx
+        mov     %rdx, %r8               # r8 = rest
+        mov     %rax, %rdx              # rdx = first digit
+        lea     -1(%r12), %rcx          # rest printed as n'-1 digits with leading zeros
+        lea     fmt_sci(%rip), %rdi     # printf("%s%ld.%0*lde%ld", sign, first, n'-1, rest, msd)
+8:      xor     %eax, %eax
+        call    printf@PLT
+        call    put_unit
+        RESTORE_REGS
         ret
 
 # ---------------------------------------------------------------- errors

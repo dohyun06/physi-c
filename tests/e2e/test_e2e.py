@@ -36,10 +36,11 @@ def oracle(path):
     args = build_arg_parser().parse_args([str(path), *flags(path)])
     program, _ = checker.check(lexer_parser.parse(path.read_text(encoding="utf-8")))
     sigfigs.annotate(program, warn=False)
-    func = tac.build(program, sigfigs=args.sigfigs == "on")
+    on = args.sigfigs == "on"
+    func = tac.build(program, sigfigs=on)
     out = io.StringIO()
     try:
-        _execute(func, args.precision, False, out)
+        _execute(func, args.precision, on, out)
     except TacRuntimeError as e:
         return out.getvalue() + f"{e}\n[exit 1]\n"
     return out.getvalue()

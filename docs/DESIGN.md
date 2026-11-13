@@ -201,8 +201,8 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
   만들 때 반올림하지 않는다. 그래서 테스트가 같은 계산을 Python `decimal`로 직접 해서 비교할 수 있다.
 - int는 int64 C 의미: 나눗셈은 0 쪽으로 버림(`-7 / 2 == -3`), 넘치면 2의 보수로 감김. 0으로 나누면 int·dec 모두 런타임 에러.
 - `--sigfigs=off` 출력: dec는 `format(v, 'f')`(지수 표기 없이), 뒤에 공백과 단위(무차원·int는 단위 없음). print 하나가 한 줄.
-- `Min`과 `sf_add`(7절의 lsd 규칙, msd(0) = 0)도 실행한다. 유효숫자 출력은 M7이라 sigfigs 모드의 print는 아직
-  `NotImplementedError`이고, 테스트는 `run_vars()`로 최종 sf 값을 확인한다(예제의 `v_sf == 3`, `total_sf == 2`).
+- `Min`과 `sf_add`(7절의 lsd 규칙, msd(0) = 0)도 실행한다. sigfigs 모드의 print는 `format_sigfigs`(11절, M7)로 출력하고,
+  테스트는 `run_vars()`로 최종 sf 값도 확인한다(예제의 `v_sf == 3`, `total_sf == 2`).
 
 ### 한계
 
@@ -210,9 +210,8 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
 
 ## 10. x86-64 코드 생성과 런타임 (M6, `physic/codegen/x86_64.py`, `physic/runtime/runtime.s`, `physic/toolchain.py`)
 
-- **M6은 `--sigfigs=off`만 컴파일한다.** 코드 생성과 decimal 런타임이 가장 위험한 부분이라, 유효숫자(`sf_add`, 유효숫자 출력)를
-  얹기 전에 값 계산만 끝까지 맞춰 두려는 것이다. `--sigfigs=on`에서 `sf_add` 호출이나 sf가 붙은 `print`가 나오면
-  `Error: --sigfigs=on code generation is not implemented yet (M7)`.
+- **M6은 `--sigfigs=off`만 컴파일했다.** 코드 생성과 decimal 런타임이 가장 위험한 부분이라, 유효숫자(`sf_add`, 유효숫자 출력)를
+  얹기 전에 값 계산만 끝까지 맞춰 두려는 것이었다. `--sigfigs=on`(기본값)은 M7에서 붙였다(11절).
 - **스택 슬롯 방식**: TAC 변수와 임시마다 `main` 프레임에 슬롯 하나(int 8바이트, dec 16바이트, 배열은 크기 × 원소).
   명령마다 피연산자를 레지스터로 읽고, 계산하고, 슬롯에 다시 쓴다. 레지스터 할당이 없어 단순하고 틀리기 어렵다.
   먼저 맞게 만들고, 명령 수는 M8 최적화에서 잰다. 각 TAC 명령은 주석(`# t3 = d + t2`)으로 asm 위에 남겨 데모에서 읽을 수 있게 했다.
@@ -264,7 +263,7 @@ libc는 출력(`printf`, `putchar`, `fputs`, `fflush`)과 `exit`만 쓴다. 목�
 
 - `toolchain.py`: Linux x86-64에 gcc가 있으면 직접, 아니면(개발 PC는 Windows) Docker `gcc:14` 컨테이너에서
   `gcc -o out out.s runtime.s`. 생성한 asm은 `-o` 옆에 `<out>.s`로 남는다. 둘 다 없으면 `Error: ... no toolchain`.
-- `tests/codegen/`: `--emit=asm` 골든 3개(int만, dec 연산 + print, while + 배열)와 sigfigs=on 에러 하나. 코드 배치를 고정한다.
+- `tests/codegen/`: `--emit=asm` 골든 4개(int만, dec 연산 + print, while + 배열, M7의 sigfigs=on `sf_add` + sf print). 코드 배치를 고정한다.
 - `tests/e2e/`: 프로그램마다 바이너리를 실제로 실행해 `.expected` **그리고** TAC 인터프리터 출력과 비교한다. 모든 프로그램을
   `docker run` 한 번으로 빌드·실행한다. 툴체인이 없으면(Codex 샌드박스) 모듈째 skip.
 - `tests/e2e/test_random_decimal.py`: 고정 시드로 precision 14, 7, 18마다 무작위 식 200개(+ − × ÷, 단항 −, 1~18자리 계수,
@@ -279,3 +278,92 @@ libc는 출력(`printf`, `putchar`, `fputs`, `fflush`)과 `exit`만 쓴다. 목�
 - coef가 정확히 `INT64_MIN`인 값(`itod`로만 생김)은 크기를 부호 없는 2^63으로 다뤄 계산은 맞지만, 반올림 없이 그대로 출력·복사된다
   (Python도 상수·복사는 반올림하지 않으므로 같다).
 - 코드 크기·속도 최적화 없음(M8).
+
+## 11. 유효숫자 런타임과 출력 (M7, `physic/runtime/runtime.s`, `physic/codegen/x86_64.py`, `physic/ir/interp.py`)
+
+`--sigfigs=on`(기본값)도 끝까지 컴파일된다. 명세 예제의 출력:
+
+| 모드 | 출력 |
+|---|---|
+| `--sigfigs=on` (기본) | `10.2 m/s` / `2.6e3 m` |
+| `--sigfigs=off` | `10.204081632653 m/s` / `2600.0 m` |
+
+### 출력 형식 (인터프리터 `format_sigfigs`와 런타임 `phc_print_dec_sf`가 같은 규칙)
+
+값 x, 유효숫자 개수 n일 때:
+
+1. n ≥ 99(EXACT)면 `--sigfigs=off`와 똑같이 `format(x, 'f')`. 정확한 값(int, 변환 계수, 미초기화 0)에는 "믿을 수 있는 자릿수"가
+   없으니 자르지도 채우지도 않고 계산된 값 그대로 보인다. 99자리로 채우는 것은 의미가 없다.
+2. n' = min(n, 18). coef는 int64라 18자리까지만 확실히 담고 precision도 최대 18이다. `sf_add`는 정확한 값과 섞이면 개수를
+   99까지 낼 수 있지만, 18자리를 넘는 자리는 값에 없다.
+3. x = 0이면 `format(x, 'f')`(자기 지수 유지: `0.0`, `0`). 0에는 최상위 자리가 없어 lsd를 정할 수 없다.
+4. x를 n'자리로 반올림한다(`Context(prec=n', ROUND_HALF_EVEN).plus(x)`). 올림이 자리를 하나 늘릴 수 있다: 9.96을 2자리로 →
+   `1.0E+1`. 그 뒤 정확히 n'자리가 되도록 0을 채운다: m = 반올림 후 msd, lsd = m − n' + 1, 지수를 lsd로 맞춘다
+   (2.5를 3자리로 → `2.50`, 100을 3자리로 → coef 100, 지수 0).
+5. lsd ≥ 1(마지막 유효 자리가 10의 자리 이상)이면 지수 표기: 첫 자리, `.`, 나머지 n'−1자리, `e`, m(`+` 없음).
+   n' = 1이면 점 없이 `3e3`. 아니면 `format(r, 'f')`의 일반 표기.
+   일반 표기로 `2600`을 쓰면 끝의 0이 유효숫자인지 알 수 없어서(0절의 `100` 규칙과 같은 모호함) 이때만 지수 표기를 쓴다.
+6. 음수는 `-` 뒤에 크기를 같은 규칙으로. 그 뒤 단위(` m/s`)와 줄바꿈은 off 모드와 같다. int print는 그대로.
+
+| x | n | 출력 | 이유 |
+|---|---|---|---|
+| 10.204081632653 | 3 | `10.2` | lsd −1, 일반 표기 |
+| 2600.0 | 2 | `2.6e3` | lsd 2 ≥ 1, 지수 표기 |
+| 100.00 | 3 | `100` | lsd 0이라 일반 표기 |
+| 100.00 | 2 | `1.0e2` | lsd 1 |
+| 999.5 | 3 | `1.00e3` | 올림으로 1000, 3자리로 채움, lsd 1 |
+| 9.96 | 2 | `10` | 올림으로 `1.0E+1`, lsd 0 |
+| 99.96 | 2 | `1.0e2` | 올림으로 `1.0E+2`, lsd 1 |
+| 1234.5 | 4 | `1234` | HALF_EVEN 동점 → 짝수 |
+| 2.5 | 3 | `2.50` | 채우기 |
+| 5.0 | 99 | `5.0` | EXACT: off와 같음 |
+
+### 런타임
+
+- **`phc_sf_add(&a, a_n, &b, b_n, &r)` → rax.** `interp.sf_add`와 같다. msd = digits(|coef|) − 1 + exp, msd(0) = 0,
+  lsd = msd − n + 1. 개수가 99 이상인 피연산자는 건너뛰고, 둘 다 정확하면 99, 결과는 [1, 99]로 자른다.
+  decimal 세 개를 값으로 넘기면 (coef, exp) × 3 + 개수 2 = 8개라 System V의 정수 인자 레지스터 6개를 넘어 스택 인자가 필요하다.
+  주소로 넘기면 5개라 레지스터에 다 들어간다. 모든 값이 이미 스택 슬롯에 있으니 `leaq`만 하면 된다. 상수 피연산자(`s + 10.`의
+  `10.`)는 주소가 없어서 코드 생성이 `.rodata`에 (coef, exp) 두 qword를 만들어 그 주소를 넘긴다(`.Ldec0`).
+- **`phc_print_dec_sf(coef, exp, n, unit)`.** EXACT·0이면 `phc_print_dec`으로 바로 점프. 아니면 |coef|를 n'자리로 반올림하고,
+  자릿수 d를 세어 10^(n'−d)를 곱해 채운다. 채운 크기는 n' ≤ 18자리라 10^18 < 2^63, 64비트를 넘지 않는다(n'을 18로 자르는 이유).
+  lsd ≤ 0이면 부호를 붙여 `phc_print_dec(±mag, lsd, unit)`으로 꼬리 점프해 일반 표기 코드를 다시 쓴다. lsd ≥ 1이면 크기를
+  10^(n'−1)로 나눠 첫 자리와 나머지로 쪼개 `printf("%s%ld.%0*lde%ld", 부호, 첫 자리, n'−1, 나머지, msd)`(n' = 1이면 `"%s%lde%ld"`).
+  printf는 정수를 찍는 libc 출력 함수로만 쓴다. 반올림·채우기·msd 계산은 모두 어셈블리다.
+- **반올림 도우미 재사용.** `round`가 `phc_precision`을 직접 읽었으므로, 정밀도를 rdx로 받는 `round_prec`를 새 진입점으로 두고
+  `round`는 `phc_precision`을 rdx에 넣고 그대로 흘러 들어간다. 반올림 도중 rdx는 `div`에 쓰이므로 정밀도는 스택에 보관한다.
+  산술 루틴은 전처럼 `round`를 부르므로 동작이 같다(기존 e2e·무작위 테스트 그대로 통과).
+- 단위 출력 꼬리(`" %s\n"` 또는 줄바꿈)는 `put_unit`으로 빼서 두 print 루틴이 함께 쓴다.
+
+### 코드 생성
+
+- `Call sf_add` → `leaq` 3개 + 개수 2개 → `call phc_sf_add` → rax를 dst int 슬롯에. sf가 붙은 dec `print` → `phc_print_dec_sf`.
+- `Min`은 M6부터 인라인(`cmp` + `cmovg`), `xs_sf` 배열의 99 채우기도 M6의 진입 코드 그대로다(`sf_arrays` e2e로 확인).
+
+### 덧셈 규칙은 런타임에서 전부 지원
+
+명세는 덧셈의 유효숫자를 런타임에서 다루기 어려우면 컴파일 시간에 아는 값에만 지원해도 된다는 축소안을 허용한다. 필요 없었다.
+TAC가 이미 `sf_add(a, a_sf, b, b_sf, r)` 호출을 값 피연산자와 함께 내고(9절), 인터프리터의 기준 구현이 있으며, msd는 기존
+`digits128`로 바로 구해지기 때문이다. 그래서 개수가 루프 안에서 값에 따라 바뀌는 경우도 맞게 나온다(`tests/e2e/sf_loop.phc`):
+
+- `s = 0.5`에 `10.`(2자리, lsd 10^0)을 네 번 더하면 lsd는 계속 10^0이고 출력은 `10 20 30 40`. 10.5, 20.5, …를 2자리로 반올림할 때
+  HALF_EVEN이라 짝수 쪽(`10`, `20`)으로 간다.
+- `u = 8.5`에 `0.75`를 더하면 9.25(2자리, `9.2`) → 10.00(msd가 올라 3자리, `10.0`) → 10.75(`10.8`)로 개수가 는다.
+  `u - 10.7` = 0.05는 msd(−2)가 lsd(−1)보다 낮아 개수가 0 → 1로 잘려 `0.05`.
+
+### 테스트
+
+- `tests/tac/test_interp.py`: `format_sigfigs` 예시 표, sigfigs 모드 예제 출력(`10.2 m/s`, `2.6e3 m`).
+- `tests/e2e/`: `example_on`, `kmh_on`, `sf_loop`, `sf_mul_div`, `sf_exact_int`, `sf_sci_vs_plain`, `sf_rounding_carry`, `sf_negative`,
+  `sf_arrays`, `sf_precision5`, `ambiguous_int_on`. e2e 하네스의 인터프리터 기준도 이제 sigfigs 모드로 출력한다.
+  `ambiguous_int_on`의 경고는 컴파일러의 stderr라서 `.expected`(프로그램 출력)에는 없다.
+- `tests/e2e/test_random_sigfigs.py`: 고정 시드로 precision 14, 7마다 200개 문장(1~8자리 + 끝의 0, 지수, 모호한 int 리터럴,
+  `+ − × ÷`, int 곱수)을 출력하는 프로그램을 만들어 인터프리터 출력과 줄마다 비교한다. 개발 중에는 precision 1~18 중 8개 × 시드 3개 ×
+  1000줄(24,000줄)도 돌려 불일치 0을 확인했다.
+
+### 한계
+
+- `--precision`보다 개수가 크면 계산된 값을 개수까지 0으로 채운다(`sf_precision5`: precision 5에서 9자리 → `2.46910000`).
+  유효숫자 규칙은 측정 정밀도이고 precision은 계산 정밀도라 둘을 섞지 않았다(7절).
+- −0이 없다(10절). 0이 아닌 차를 음수와 곱한 결과가 Python에서는 `-0`이 될 수 있어, 무작위 테스트는 0의 부호를 무시하고 비교한다.
+- 19자리 이상의 개수는 18자리로 출력한다.

@@ -1,5 +1,6 @@
 int main() {
     [m] d = 100.0;
-    print(d);
+    [m] e = d + 2.5;
+    print(e);
     return 0;
 }

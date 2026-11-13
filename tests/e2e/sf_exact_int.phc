@@ -1,0 +1,10 @@
+int main() {
+    [m] d = 12.3;
+    print(d * 3);
+    int i = 7;
+    [m] y = d * i;
+    print(y);
+    print(d / 4);
+    print(i);
+    return 0;
+}

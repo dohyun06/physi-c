@@ -1,0 +1,19 @@
+// lsd at 10^2, 10^1, 10^0, 10^-1 and below
+int main() {
+    [m] a = 4.5e3;
+    [m] b = 4.5e2;
+    [m] c = 450.;
+    [m] d = 4.50e1;
+    [m] e = 1.234e5;
+    [m] f = 0.00450;
+    print(a);
+    print(b);
+    print(c);
+    print(d);
+    print(e);
+    print(f);
+    [m] g = 2600.0;
+    [km] h = 25.;
+    print(g + h);
+    return 0;
+}

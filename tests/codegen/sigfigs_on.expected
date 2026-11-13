@@ -1,2 +1,62 @@
-Error: --sigfigs=on code generation is not implemented yet (M7)
-[exit 1]
+        .text
+        .globl main
+main:
+        pushq %rbp
+        movq %rsp, %rbp
+        subq $80, %rsp
+        # zero every slot: uninitialized variables and arrays start at 0
+        leaq -80(%rbp), %rdi
+        xorl %eax, %eax
+        movl $10, %ecx
+        rep stosq
+        # --precision=14
+        movq $14, phc_precision(%rip)
+        # d = 100.0
+        movq $1000, %rax
+        movq $-1, %rdx
+        movq %rax, -16(%rbp)
+        movq %rdx, -8(%rbp)
+        # d_sf = 4
+        movq $4, %rax
+        movq %rax, -24(%rbp)
+        # t1 = d + 2.5
+        movq -16(%rbp), %rdi
+        movq -8(%rbp), %rsi
+        movq $25, %rdx
+        movq $-1, %rcx
+        call phc_dec_add
+        movq %rax, -40(%rbp)
+        movq %rdx, -32(%rbp)
+        # t1_sf = call sf_add(d, d_sf, 2.5, 2, t1)
+        leaq -16(%rbp), %rdi
+        movq -24(%rbp), %rsi
+        leaq .Ldec0(%rip), %rdx
+        movq $2, %rcx
+        leaq -40(%rbp), %r8
+        call phc_sf_add
+        movq %rax, -48(%rbp)
+        # e = t1
+        movq -40(%rbp), %rax
+        movq -32(%rbp), %rdx
+        movq %rax, -64(%rbp)
+        movq %rdx, -56(%rbp)
+        # e_sf = t1_sf
+        movq -48(%rbp), %rax
+        movq %rax, -72(%rbp)
+        # print e sf=e_sf "m"
+        movq -64(%rbp), %rdi
+        movq -56(%rbp), %rsi
+        movq -72(%rbp), %rdx
+        leaq .Lstr0(%rip), %rcx
+        call phc_print_dec_sf
+        # return 0
+        movq $0, %rax
+        leave
+        ret
+        .section .rodata
+        .p2align 3
+.Ldec0:
+        .quad 25, -1
+.Lstr0:
+        .string "m"
+        .section .note.GNU-stack,"",@progbits

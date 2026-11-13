@@ -1,0 +1,16 @@
+int main() {
+    [m] xs[3];
+    xs[0] = 1.5;
+    xs[1] = 2.50;
+    xs[2] = xs[0] + xs[1];
+    int i = 0;
+    while (i < 3) {
+        print(xs[i]);
+        i = i + 1;
+    }
+    [m] ys[2];
+    ys[0] = 3.0;
+    print(ys[1]);
+    print(ys[0] * xs[1]);
+    return 0;
+}

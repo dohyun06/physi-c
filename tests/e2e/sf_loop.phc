@@ -1,0 +1,20 @@
+// the count follows the value: lsd stays at 10^0 while msd grows, or it shrinks after a subtraction
+int main() {
+    [m] s = 0.5;
+    int i = 0;
+    while (i < 4) {
+        s = s + 10.;
+        print(s);
+        i = i + 1;
+    }
+    [m] u = 8.5;
+    i = 0;
+    while (i < 3) {
+        u = u + 0.75;
+        print(u);
+        i = i + 1;
+    }
+    u = u - 10.7;
+    print(u);
+    return 0;
+}

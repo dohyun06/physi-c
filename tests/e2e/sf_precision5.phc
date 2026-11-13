@@ -1,0 +1,10 @@
+// args: --precision=5
+// the counts (9) exceed the precision: the 5-digit result is padded with zeros to 9 figures
+int main() {
+    [m] a = 1.23456789;
+    [m] b = 2.00000000;
+    print(a);
+    print(a * b);
+    print(a / 3.00);
+    return 0;
+}

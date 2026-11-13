@@ -39,6 +39,24 @@ def sf_add(a, a_n, b, b_n, r):
     return max(1, min(T.SF_EXACT, _msd(r) - max(lsds) + 1))
 
 
+SF_PRINT_MAX = 18   # an int64 coefficient holds 18 digits for sure, so wider counts print 18
+
+
+def format_sigfigs(x, n):
+    """x printed with n significant figures (DESIGN §11); the runtime's phc_print_dec_sf matches it."""
+    if n >= T.SF_EXACT or x == 0:
+        return format(x, "f")       # exact values and zero print like --sigfigs=off
+    n = min(n, SF_PRINT_MAX)
+    r = Context(prec=n, rounding=ROUND_HALF_EVEN).plus(x)     # may carry: 9.96 -> 1.0E+1
+    sign, digits, exp = r.as_tuple()
+    lsd = r.adjusted() - n + 1
+    digits = "".join(map(str, digits)) + "0" * (exp - lsd)    # pad to exactly n digits
+    if lsd < 1:
+        return format(Decimal(f"{'-' if sign else ''}{digits}E{lsd}"), "f")
+    mantissa = digits[0] + ("." + digits[1:] if n > 1 else "")
+    return f"{'-' if sign else ''}{mantissa}e{r.adjusted()}"
+
+
 def _execute(func, precision, sigfigs, out):
     ctx = Context(prec=precision, rounding=ROUND_HALF_EVEN)
     env = {}
@@ -103,10 +121,13 @@ def _execute(func, precision, sigfigs, out):
         elif isinstance(ins, T.Print):
             if out is None:
                 continue
-            if sigfigs:
-                raise NotImplementedError("printing with significant figures is M7")
             v = val(ins.value)
-            text = format(v, "f") if ins.kind == "dec" else str(v)
+            if ins.kind != "dec":
+                text = str(v)
+            elif sigfigs and ins.sf is not None:
+                text = format_sigfigs(v, val(ins.sf))
+            else:
+                text = format(v, "f")
             out.write(text + (f" {ins.unit}" if ins.unit else "") + "\n")
         elif isinstance(ins, T.Return):
             break
