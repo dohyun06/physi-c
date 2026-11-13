@@ -1,0 +1,26 @@
+// Projectile thrown straight up, stepped in time until it falls back to the ground.
+// Shows unit checking (m, s, m/s, m/s^2), auto inference, if, and a while loop.
+int main() {
+    [m/s^2] g = 9.81;
+    [m/s] v0 = 20.0;             // initial upward speed
+    [s] dt = 0.500;              // time step
+    auto peak = v0 * v0 / (2 * g);     // inferred unit: (m/s)^2 / (m/s^2) = m; the int 2 is exact
+    print(peak);
+
+    [m/s] v = v0;
+    [m] y = 0.00;                // height
+    [m] top = 0.00;              // highest point (coarse steps overshoot the exact peak)
+    [s] t = 0.000;
+    int steps = 0;
+    while (y >= 0.0) {
+        y = y + v * dt;          // m/s * s -> m
+        v = v - g * dt;          // m/s^2 * s -> m/s
+        t = t + dt;
+        if (y > top) top = y;
+        steps = steps + 1;
+    }
+    print(top);
+    print(t);                    // flight time (exact answer: 2 v0 / g = 4.08 s)
+    print(steps);
+    return 0;
+}

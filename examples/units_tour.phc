@@ -1,0 +1,26 @@
+// A tour of unit conversions. Same dimension, different scale -> the compiler inserts the exact
+// conversion factor (see --emit=typed-ast for the Convert nodes and --emit=tac for the * and /).
+int main() {
+    [km/h] speed = 72.0;
+    [m/s] v = speed;             // km/h -> m/s: * 5 / 18
+    print(v);
+
+    [g] mass = 1500.;            // grams; '1500.' states 4 significant figures
+    [kg] m = mass;               // g -> kg: / 1000
+    print(m);
+
+    [min] lap = 1.50;
+    [h] race = 2.0;
+    [s] total = race + lap;      // the right side is converted to the left's unit (h) first
+    print(total);                // then h -> s for the assignment
+
+    [N] f = 12.0;
+    [m] arm = 0.250;
+    [N*m] torque = f * arm;
+    [J] e = torque;              // allowed: J and N*m have the same dimension (a known limitation)
+    print(e);
+
+    auto p = m * v;              // momentum, inferred as kg*m/s
+    print(p);
+    return 0;
+}

@@ -1,0 +1,41 @@
+// Significant figures: how literals are counted, the * / and + - rules, and how results print.
+// Compare: python -m physic examples/sigfigs_demo.phc --sigfigs=off
+int main() {
+    // literal forms: the written digits decide the count
+    [m] a = 100.0;               // 4 significant figures
+    [m] b = 1.00e2;              // 3
+    [m] c = 0.050;               // 2 (leading zeros only place the point)
+    [m] d = 100.;                // 3 (the point makes the zeros significant)
+    [m] h = 100;                 // 1, and the compiler warns that this is ambiguous
+    print(a);
+    print(b);
+    print(c);
+    print(d);
+    print(h);
+
+    // * and /: the result keeps the smallest count of its operands (ints are exact)
+    [m] w = 3.0;                 // 2
+    [m] l = 4.567;               // 4
+    auto area = w * l;           // 13.701 -> 2 figures
+    print(area);
+    print(l * 2);                // exact int: still 4 figures
+
+    // + and -: the result keeps the highest last digit (decided at run time from the values)
+    [m] big = 123.4;             // last digit 10^-1
+    [m] small = 0.0567;          // last digit 10^-4
+    print(big + small);          // 123.4567 -> 123.5
+
+    // when the last digit is 10 or above, scientific notation shows which zeros are significant
+    [km] trip = 2.5;
+    print(a + trip);             // 2600.0 m with last digit 10^2 -> 2.6e3
+
+    // in a loop the count follows the value: 9.25 (2 figures) -> 10.00 (3 figures)
+    [m] u = 8.5;
+    int i = 0;
+    while (i < 3) {
+        u = u + 0.75;
+        print(u);
+        i = i + 1;
+    }
+    return 0;
+}

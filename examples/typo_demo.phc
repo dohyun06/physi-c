@@ -1,0 +1,19 @@
+// Interactive typo correction. This program has two typos on purpose:
+// a misspelled variable (velocty) and a misspelled unit (sec).
+//
+//   python -m physic examples/typo_demo.phc --emit=typed-ast     # menu: pick a number, 0 cancels
+//   python -m physic examples/typo_demo.phc --auto-fix -o build/typo_demo
+//   python -m physic examples/typo_demo.phc --no-interactive    # error + candidates, exit 1
+//
+// Candidates whose dimension fits the expression come first: for velocty * t assigned to m,
+// 'velocity' (m/s) fits while 'velocity2' (m) would give m*s.
+int main() {
+    [m/s] velocity = 3.0;
+    [m] velocity2 = 1.0;
+    [s] t = 2.0;
+    [m] dist = velocty * t;
+    [sec] wait = 1.5;
+    print(dist);
+    print(wait);
+    return 0;
+}
