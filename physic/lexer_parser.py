@@ -189,7 +189,7 @@ class ToAST(Transformer):
 
     def int_lit(self, meta, c):
         tok = c[0]
-        if int(tok) > INT64_MAX:
+        if len(tok.lstrip("0")) > 19 or int(tok) > INT64_MAX:
             raise CompileError("LexError", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
         return A.IntLit(int(tok), **_span(tok))
 

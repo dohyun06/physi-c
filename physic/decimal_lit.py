@@ -16,11 +16,12 @@ def parse_decimal(text, line=0, col=0):
     # Keep ALL written digits (trailing zeros too), so the last written digit sits at 10**exp:
     # 9.80 -> digits '980', two digits after the point -> exp = -2.
     digits = whole + frac
-    coef = int(digits)
-    exp = int(e or 0) - len(frac)
-    if coef > INT64_MAX:
+    # length check first: int() refuses huge digit strings (Python's int_max_str_digits)
+    if len(digits.lstrip("0")) > 19 or int(digits) > INT64_MAX:
         raise CompileError("LexError", "decimal literal has too many digits (coefficient must fit in 64 bits)",
                            line, col, len(text))
+    coef = int(digits)
+    exp = int(e or 0) - len(frac)
     # Leading zeros only place the point (0.050 -> '50'); every other written digit counts.
     # Zero itself ('0.0') has 1 significant figure by convention.
     sigfigs = len(digits.lstrip("0")) or 1

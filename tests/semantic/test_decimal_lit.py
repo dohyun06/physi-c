@@ -34,3 +34,9 @@ def test_coefficient_must_fit_int64():
     with pytest.raises(CompileError) as e:
         parse_decimal("9223372036854775808.", 3, 5)
     assert (e.value.kind, e.value.line, e.value.col) == ("LexError", 3, 5)
+
+
+def test_huge_literal_is_a_lex_error_not_a_crash():
+    # int() refuses digit strings longer than Python's int_max_str_digits (4300)
+    with pytest.raises(CompileError, match="too many digits"):
+        parse_decimal("9" * 5000 + ".0")
