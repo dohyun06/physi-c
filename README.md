@@ -6,6 +6,45 @@ Physi-C는 GIST EC3204(컴파일러) 텀 프로젝트로 만든 언어와 그 �
 Python + Lark로 썼고 x86-64 어셈블리(AT&T, System V ABI)를 낸다. decimal 산술과 유효숫자 출력은 손으로 쓴 어셈블리 런타임
 (`physic/runtime/runtime.s`)이 하며, gcc는 어셈블·링크에만 쓴다.
 
+## 데모/채점용 실행
+
+`run.sh`가 모든 단계의 공통 입구다. 필요한 것은 Python 3.10 이상과 `lark` 하나(`pip install lark`)이고, `pip install -e .`은
+필요 없다(스크립트가 `PYTHONPATH`를 저장소로 잡는다). 어느 디렉터리에서 실행해도 되고, 파일 확장자는 상관없다.
+
+```sh
+./run.sh --phase lex   myfile.src    # 토큰: 줄:열 종류 '텍스트'
+./run.sh --phase parse myfile.src    # AST (연산자 우선순위가 트리 깊이로 보인다)
+./run.sh --phase sema  myfile.src    # 타입·단위가 붙은 AST, 변환 노드
+./run.sh --phase ir    myfile.src    # 3주소 코드 (최적화 전, 레이블/goto, 임시 변수, 단위 변환 곱셈)
+./run.sh --phase opt   myfile.src    # 최적화한 3주소 코드
+./run.sh --phase asm   myfile.src    # x86-64 어셈블리
+./run.sh --phase run   myfile.src    # build/myfile로 빌드하고 실행, 프로그램 출력만 (툴체인 필요)
+```
+
+뒤에 컴파일러 옵션을 더 붙일 수 있다(`./run.sh --phase run x.phc --sigfigs=off`). Python은 `python3 -c ''`가 실제로 성공할 때만
+`python3`, 아니면 `python`을 쓴다(Windows Store의 `python3` 스텁 대비).
+
+| 종료 코드 | 뜻 |
+|---|---|
+| 0 | 성공, 결과는 stdout |
+| 2 | 잘못된 프로그램(어휘·구문·단위·의미 에러, 빈 파일, UTF-8 아닌 파일, 없는 파일)이나 잘못된 사용법. stderr에 에러 한 줄 |
+| 1 | 컴파일러 자체 버그. `internal compiler error: ...` 한 줄 (traceback 없음) |
+
+`--phase run`은 빌드한 프로그램의 종료 코드를 그대로 돌려준다(런타임 에러 `runtime error: decimal division by zero`는 1).
+
+에러는 한 줄이다. 오타일 때만 그 뒤에 후보 목록이 붙는다. `--context`를 주면 소스 줄과 `^` 표시도 나온다.
+
+```text
+myfile.src:4:14: error[UNIT001]: cannot add m and s
+myfile.src: error[SYN004]: empty program: the file contains no code
+physic: error[DRV001]: cannot read 'x.src': not a UTF-8 text file (invalid byte at offset 4)
+myfile.src:2:13: warning[SF001]: ambiguous significant figures in '100'; write '100.' or '1.00e2' to state them
+```
+
+- 에러 코드 전체 목록과 예시: [docs/errors.md](docs/errors.md)
+- 데모 대본과 예제: [demo/README.md](demo/README.md)
+- AI 사용 보고: [docs/AI_USAGE.md](docs/AI_USAGE.md)
+
 ## 언어 맛보기
 
 명세 예제 (`examples/example.phc`):
@@ -78,16 +117,19 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/build:/work" -w /work gcc:14 ./examp
 | `source` | 소스 파일(UTF-8) |
 | `-o PATH` | 출력 실행 파일(기본 `a.out`). `PATH.s`도 남는다 |
 | `--emit=STAGE` | 한 단계의 결과를 출력하고 멈춤: `tokens`, `ast`, `typed-ast`, `tac`, `opt-tac`, `asm` |
+| `--phase=NAME` | `run.sh`용 이름: `lex`, `parse`, `sema`, `ir`, `opt`, `asm`, `run`(빌드 후 실행) |
+| `--context` | 에러 줄 아래에 소스 줄과 `^` 표시 |
 | `-O0` / `-O1` | 최적화 끔 / 켬(기본 `-O1`: 상수 전파·폴딩, int 대수 단순화, 복사 전파, 죽은 코드 제거) |
 | `--sigfigs=on\|off` | 유효숫자 추적·출력(기본 `on`). `off`면 계산값을 그대로 출력하고 모호한 리터럴 경고도 끈다 |
 | `--precision=N` | decimal 계산 정밀도(유효 자리 수, 1~18, 기본 14, ROUND_HALF_EVEN) |
 | `--auto-fix` | 오타의 1순위 후보가 차원까지 맞으면 자동으로 고치고 한 줄만 알린다 |
-| `--no-interactive` | 오타 메뉴 없이 에러와 후보만 출력하고 종료 코드 1(입력이 TTY가 아니면 자동으로 이 모드) |
+| `--no-interactive` | 오타 메뉴 없이 에러와 후보만 출력하고 종료 코드 2(입력이 TTY가 아니면 자동으로 이 모드) |
 
-명령줄 인자 오류(argparse)는 사용법과 함께 종료 코드 2로 끝난다. 그 밖의 모든 에러는 종료 코드 1이고 `Kind(line L, col C): message` + 소스 줄 + `^` 표시(위치가 없으면 `Error: ...` 한 줄)로 나온다.
+명령줄 인자 오류(argparse)는 사용법과 함께, 그 밖의 모든 컴파일 에러는 `FILE:LINE:COL: error[CODE]: message` 한 줄과 함께
+종료 코드 2로 끝난다(위 "데모/채점용 실행"). `--context`를 주면:
 
 ```text
-UnitError(line 4, col 14): cannot add m and s
+x.phc:4:14: error[UNIT001]: cannot add m and s
    4 |     auto x = d + t;
      |              ^^^^^
 ```
@@ -97,9 +139,7 @@ PowerShell이나 `winpty python ...`으로 실행한다.
 
 ```text
 $ python -m physic examples/typo_demo.phc --emit=typed-ast
-NameError(line 14, col 16): 'velocty' is not declared
-  14 |     [m] dist = velocty * t;
-     |                ^^^^^^^
+examples/typo_demo.phc:14:16: error[SEM003]: 'velocty' is not declared
 Did you mean:
   [1] velocity  : m/s  <- dimension matches
   [2] velocity2 : m    (mismatch: cannot assign m*s to m)
@@ -154,6 +194,8 @@ source.phc
 ```sh
 python -m pytest          # 전체 (툴체인이 없으면 e2e만 skip)
 python -m pytest -q tests/test_spec_cases.py     # 명세 표
+ruff check .              # lint
+vulture                   # 죽은 코드 (설정은 pyproject.toml)
 ```
 
 | 위치 | 확인하는 것 |
@@ -166,8 +208,11 @@ python -m pytest -q tests/test_spec_cases.py     # 명세 표
 | `tests/e2e/test_e2e.py` | 프로그램마다 `-O0`/`-O1`로 실제 빌드·실행해 `.expected` **그리고** 인터프리터 출력과 비교 |
 | `tests/e2e/test_random_decimal.py`, `test_random_sigfigs.py` | 무작위 식으로 어셈블리 런타임을 Python `decimal`·인터프리터와 차분 비교 |
 | `tests/e2e/test_examples.py` | `examples/`의 데모를 빌드·실행 |
-| `tests/cli/test_cli_errors.py` | 없는 파일, 디렉터리, 권한, UTF-8 아님, 빈 파일, `-o` 실패, 툴체인 없음 → 종료 코드 1과 한 줄 에러 |
-| `tests/test_fuzz.py` | 변이 퍼징(고정 시드 600개 × 4모드): 성공 아니면 `CompileError`뿐, 크래시 회귀 테스트 |
+| `tests/cli/test_cli_errors.py` | 없는 파일, 디렉터리, 권한, UTF-8 아님, 빈 파일, `-o` 실패, 툴체인 없음 → 종료 코드 2와 한 줄 에러 |
+| `tests/cli/test_robustness.py` | 빈 파일, 공백, 주석만, 무작위 유니코드, 제어 문자, 1 MB 한 줄, 바이너리 → 2와 코드 한 줄. 내부 예외 → 1 |
+| `tests/test_errors_doc.py` | `docs/errors.md`의 모든 코드가 예시로 실제로 나오고, 소스의 모든 코드가 문서에 있음 |
+| `tests/test_demo.py` | `demo/`의 모든 파일이 약속한 종료 코드(0 또는 2)를 냄 |
+| `tests/test_fuzz.py` | 변이 퍼징(고정 시드 600개 × 4모드): 성공 아니면 `CompileError`뿐, CLI 경로 종료 코드는 0 또는 2, 크래시 회귀 테스트 |
 | `tests/test_spec_cases.py` | 명세의 필수 테스트 표(아래) |
 
 e2e 테스트(`tests/e2e/`, `test_spec_cases.py`의 `test_e2e`)는 Linux gcc나 Docker `gcc:14`가 없으면 skip된다. 모든 프로그램을
@@ -179,22 +224,22 @@ e2e 테스트(`tests/e2e/`, `test_spec_cases.py`의 `test_e2e`)는 Linux gcc나 
 
 | 단계 | 입력 | 기대 | 테스트 |
 |---|---|---|---|
-| Lexer | `[m] d = 100.0$;` | `LexError(line 2, col 18): unexpected character '$'` | `test_lexer_unexpected_character` (`tests/lexer/bad_char`) |
-| Parser | `[m/s^2 g = 9.81;` | `SyntaxError: expected ']'` | `test_parser_missing_rsqb` (`tests/parser/missing_rsqb`) |
+| Lexer | `[m] d = 100.0$;` | `spec.phc:2:18: error[LEX001]: unexpected character '$'` | `test_lexer_unexpected_character` (`tests/lexer/bad_char`) |
+| Parser | `[m/s^2 g = 9.81;` | `error[SYN002]: expected ']'` | `test_parser_missing_rsqb` (`tests/parser/missing_rsqb`) |
 | Parser | `[m/s^2]` | `QuantityType(dimension=(1,0,-2,0,0,0,0), scale=1)` | `test_parser_quantity_type` (`tests/semantic/unit_type`) |
-| Semantic | `d + t` | `UnitError: cannot add m and s` | `test_semantic_cannot_add` (`tests/semantic/add_mismatch`) |
-| Semantic | `[m] y = v;` | `UnitError: cannot assign m/s to m` | `test_semantic_cannot_assign` (`tests/semantic/assign_mismatch`) |
-| Semantic | `if (d < t)` | `UnitError: cannot compare m and s` | `test_semantic_cannot_compare` (`tests/semantic/compare_mismatch`) |
-| Semantic | `[m] h = 100;` | `Warning: ambiguous significant figures` | `test_semantic_ambiguous_sigfigs_warning` (`tests/semantic/ambiguous_int`) |
+| Semantic | `d + t` | `error[UNIT001]: cannot add m and s` | `test_semantic_cannot_add` (`tests/semantic/add_mismatch`) |
+| Semantic | `[m] y = v;` | `error[UNIT004]: cannot assign m/s to m` | `test_semantic_cannot_assign` (`tests/semantic/assign_mismatch`) |
+| Semantic | `if (d < t)` | `error[UNIT003]: cannot compare m and s` | `test_semantic_cannot_compare` (`tests/semantic/compare_mismatch`) |
+| Semantic | `[m] h = 100;` | `warning[SF001]: ambiguous significant figures` | `test_semantic_ambiguous_sigfigs_warning` (`tests/semantic/ambiguous_int`) |
 | Typo | `[m] dist = velocty * t;` | 1순위 후보 `velocity` | `test_typo_velocity_first_candidate` (`tests/typo/velocty_no_interactive`) |
-| Typo | `[mx] z = 1.0;` | 모르는 단위, 후보 `m` 등 | `test_typo_unknown_unit_candidates` (`tests/typo/unknown_unit_mx`) |
+| Typo | `[mx] z = 1.0;` | `error[UNIT005]: unknown unit 'mx'`, 후보 `m` 등 | `test_typo_unknown_unit_candidates` (`tests/typo/unknown_unit_mx`) |
 | TAC | `total = d + trip` | `t2 = trip * 1000`, `t3 = d + t2` | `test_tac_unit_conversion` (`tests/tac/example_on`) |
 | Opt | 명세 예제 | v, total 상수 폴딩, `_sf` 코드 제거 | `test_opt_example_folded` (`tests/opt/example_on`) |
 | E2E | 명세 예제 | `10.2 m/s` / `2.6e3 m` (off: `10.204081632653 m/s` / `2600.0 m`) | `test_e2e[example_on]`, `test_e2e[example_off]` |
 | 까다로운 경우 | `[km/h] a = 72.0; [m/s] b = a;` | 자동 변환, `20.0 m/s` | `test_e2e[kmh_to_ms]` |
 | 까다로운 경우 | `[J] e; [N*m] tq; e = tq;` | 허용(같은 차원, 알려진 한계) | `test_joule_equals_newton_metre_allowed`, `test_e2e[joule_newton_metre]` |
 | 까다로운 경우 | `1.0 / 3.0`, `--sigfigs=off` | precision 5에서 `0.33333`, 기본 `0.33333333333333` | `test_e2e[third_precision5]`, `test_e2e[third_default]` |
-| 까다로운 경우 | `--precision=0`, `--precision=19` | 컴파일 에러(툴체인 호출 전) | `test_precision_out_of_range[0]`, `test_precision_out_of_range[19]` |
+| 까다로운 경우 | `--precision=0`, `--precision=19` | `physic: error[DRV002]`, 종료 코드 2(툴체인 호출 전) | `test_precision_out_of_range[0]`, `test_precision_out_of_range[19]` |
 | 까다로운 경우 | 유효숫자가 바뀌는 루프 | 런타임 `sf_add`가 실제로 실행됨 | `test_precision_change_in_loop_keeps_sf_add`, `test_e2e[sf_changes_in_loop]` |
 
 명세 표의 `[m/s^2]` 줄은 Parser 단계로 적혀 있지만, 이 구현에서 `QuantityType` 해석은 의미 분석(`units.py`)이 하므로
@@ -228,5 +273,7 @@ python -m physic examples/example.phc --emit=opt-tac   # print 10.204081632653 s
 
 ## 문서
 
-- 설계 결정: [docs/DESIGN.md](docs/DESIGN.md)
+- 설계 결정: [docs/DESIGN.md](docs/DESIGN.md) (체크리스트 대응은 14절)
+- 에러 코드: [docs/errors.md](docs/errors.md)
+- AI 사용 보고(요약): [docs/AI_USAGE.md](docs/AI_USAGE.md)
 - LLM 사용 기록: [docs/LLM_USAGE.md](docs/LLM_USAGE.md)

@@ -47,6 +47,7 @@ source → lexer_parser (Lark: tokens → parse tree → AST) → semantic → i
 ## 4. 에러 형식 (M1, `physic/errors.py`)
 
 모든 진단은 `CompileError(kind, message, line, col, length)` 하나로 표현하고 다음 형식으로 출력한다.
+(14절에서 kind가 에러 코드로, 출력이 `FILE:LINE:COL: error[CODE]: message` 한 줄로 바뀌었다. 아래 소스 줄과 `^`는 `--context`로 남아 있다.)
 
 ```
 SyntaxError(line 2, col 12): expected ']' but found 'g'
@@ -525,6 +526,8 @@ TAC는 레이블을 뺀 명령 수, asm은 레이블·지시어·주석·빈 줄
 
 ### 에러 메시지 규칙
 
+14절에서 형식과 종료 코드가 바뀌었다(한 줄 + 에러 코드, 컴파일 에러는 종료 코드 2). 아래는 M9 당시 기록이다.
+
 - 위치가 있는 진단: `Kind(line L, col C): message` + 소스 줄 + `^^^`(4절). Kind는 `LexError`, `SyntaxError`, `UnitError`,
   `NameError`, `TypeError`, `Warning`.
 - 위치가 없는 진단(파일, 옵션, 툴체인): `Error: message` 한 줄. 런타임 에러는 프로그램이 내는 `runtime error: ...`(종료 코드 1).
@@ -599,3 +602,30 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
 - **최적화**: 배열 원소를 추적하지 않고, 복사 전파는 기본 블록 안에서만 한다. 공통 부분식 제거, 루프 불변 코드 이동, 부작용 없는 루프 제거,
   레지스터 할당은 없다(10·12절). 명세 예제의 `-O1`에도 빈 루프가 남는다.
 - 미초기화 변수는 정확한 0이다(0절). int는 int64로 감긴다(C와 달리 정의된 동작).
+
+## 14. 데모 체크리스트 대응 (2026-12-04)
+
+강의의 데모 체크리스트와 채점표(모든 팀이 같은 명령, 종료 코드, 한 줄 에러, 에러 코드 문서, lint, 죽은 코드)에 맞춘 변경.
+
+- **`run.sh`**: `./run.sh --phase <lex|parse|sema|ir|opt|asm|run> FILE [옵션]`. 셸 스크립트는 3줄 래퍼이고
+  단계 이름은 `physic/cli.py`의 `--phase`가 `--emit`으로 바꾼다(lex→tokens, parse→ast, sema→typed-ast, ir→tac(최적화 전),
+  opt→opt-tac, asm→asm). `run`은 `build/<파일 이름>`으로 빌드하고 실행해서 프로그램 출력만 보인다.
+  `PYTHONPATH`를 스크립트 디렉터리로 잡아서 `pip install -e .` 없이 어느 디렉터리에서든 동작하고(FILE은 호출한 곳 기준),
+  Python은 `python3 -c ''`가 실제로 성공할 때만 `python3`, 아니면 `python`을 쓴다(Windows Store의 `python3` 스텁은 실패한다).
+- **종료 코드**: 성공 0, 잘못된 프로그램·파일·옵션 2(모든 `CompileError`, 오타 메뉴 취소·비대화형 중단, argparse), 컴파일러
+  내부 예외 1(`internal compiler error: Type: message` 한 줄, traceback 없음). `--phase run`은 프로그램 자신의 종료 코드
+  (런타임 에러 1). 빈 파일·공백·주석만 있는 파일은 `SYN004 empty program`.
+- **한 줄 형식**: `FILE:LINE:COL: error[CODE]: message`(FILE은 명령줄에 준 경로), 위치가 없으면 `FILE: error[CODE]: ...`,
+  드라이버 에러는 `physic: error[DRVnnn]: ...`, 경고는 `warning[SF001]`. 메시지 문구는 그대로 두어 명세 표의 텍스트가 계속
+  맞는다. 이전의 소스 줄 + `^` 표시는 `--context`로 켤 수 있다. 오타 후보 목록은 첫 줄 뒤에 그대로 나온다.
+- **에러 코드**: 메시지 틀 하나에 코드 하나. LEX 5, SYN 5, UNIT 8, SEM 12, SF 1, DRV 5 = 36개. `CompileError`의 첫 인자가
+  kind 대신 코드다. 목록과 예시는 `docs/errors.md`이고, `tests/test_errors_doc.py`가 표의 예시를 전부 컴파일해 코드가 나오는지,
+  `physic/`에 있는 코드 문자열이 모두 표에 있는지 확인한다. 이 과정에서 `coerce`의 `TypeError` 분기 하나가 도달 불가능해서
+  지웠다(그 자리에 올 수 있는 타입은 int 변수뿐).
+- **견고성**: 빈 파일, 공백, 주석만, 무작위 유니코드, NUL·제어 문자, 1 MB 한 줄, 바이너리 파일이 모두 2와 코드 한 줄로 끝난다
+  (`tests/cli/test_robustness.py`). 아주 긴 토큰은 메시지에서 40자로 줄이고, 예상 못 한 문자는 `repr`로 보여서 제어 문자가
+  터미널에 그대로 나가지 않는다. 퍼징 변이체도 CLI 경로에서 0이나 2만 내야 한다.
+- **lint와 죽은 코드**: `ruff`(E, F, I, 줄 길이 120)와 `vulture`(신뢰도 60)를 `pyproject.toml`에 설정했고 둘 다 깨끗하다.
+  이름으로 디스패치하는 `stmt_*`/`expr_*`/`ins_*` 메서드는 패턴으로 무시하고, Lark가 규칙 이름으로 부르는 `ToAST` 메서드와
+  e2e 테스트만 쓰는 툴체인 함수는 `vulture_whitelist.py`에 적었다. 테스트에서만 쓰던 `interp.run_vars`는 테스트 파일로 옮겼다.
+- **데모**: `demo/`에 단계별 easy/medium/error 프로그램과 빈 파일·바이너리 파일, `demo/README.md`에 10분 대본과 실제 출력.
