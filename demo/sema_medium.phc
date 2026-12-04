@@ -1,0 +1,10 @@
+int main() {
+    [km] trip = 2.5;
+    [m] walk = 300.0;
+    [m] total = walk + trip;
+    [km/h] speed = 72.0;
+    [m/s] fast = speed;
+    if (total > walk) print(total);
+    print(fast);
+    return 0;
+}

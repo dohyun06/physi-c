@@ -1,0 +1,11 @@
+int main() {
+    [km] trip = 2.5;
+    [m] total = 0.0;
+    int i = 0;
+    while (i < 3) {
+        total = total + trip;
+        i = i + 1;
+    }
+    print(total);
+    return 0;
+}

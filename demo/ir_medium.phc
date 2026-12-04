@@ -1,0 +1,11 @@
+int main() {
+    [m] xs[3];
+    int i = 0;
+    while (i < 3) {
+        if (i < 2) xs[i] = 1.5;
+        else xs[i] = 2.0;
+        i = i + 1;
+    }
+    print(xs[0] + xs[2]);
+    return 0;
+}
