@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from physic.cli import build_arg_parser, compile_source
+from physic.cli import build_arg_parser, compile_source, run_source
 from physic.errors import CompileError
 from physic.semantic.typo import Stop
 
@@ -82,6 +82,13 @@ def test_mutants_never_crash(index):
                 compile_ok_or_error(source, flags)
             except Exception as e:   # noqa: BLE001 - any other exception is the bug
                 pytest.fail(f"{type(e).__name__}: {e} with {flags} on:\n{source}")
+
+
+def test_mutants_exit_0_or_2_through_cli():
+    # what run.sh sees: a cheap subset through the CLI path, where exit 1 would mean a compiler bug
+    args = build_arg_parser().parse_args(["fuzz.phc", "--emit=asm", "--no-interactive"])
+    for source in MUTANT_SOURCES[::10]:
+        assert run_source(source, args, io.StringIO(), io.StringIO(), io.StringIO()) in (0, 2), source
 
 
 # Crashes found by fuzzing (and by probing the limits around them), each now a clean CompileError.
