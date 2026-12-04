@@ -107,7 +107,7 @@ def read_source(path):
     if os.path.isdir(path):
         raise CompileError("DRV001", f"cannot read '{path}': is a directory")
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             return f.read()
     except UnicodeDecodeError as e:
         raise CompileError("DRV001", f"cannot read '{path}': not a UTF-8 text file (invalid byte at offset {e.start})")

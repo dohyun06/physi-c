@@ -42,6 +42,12 @@ def test_non_utf8_file():
     assert err == f"physic: error[DRV001]: cannot read '{path}': not a UTF-8 text file (invalid byte at offset 35)\n"
 
 
+def test_utf8_bom_is_accepted():
+    # Windows Notepad saves UTF-8 with a BOM; it must not become "unexpected character"
+    code, out, err = run_main(str(HERE / "bom.phc"), "--emit=tokens")
+    assert (code, err) == (0, "") and out.startswith("1:1 INT 'int'")
+
+
 def test_empty_file():
     args = build_arg_parser().parse_args(["empty.phc", "--emit=ast"])
     err = io.StringIO()
