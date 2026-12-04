@@ -33,7 +33,7 @@ def test_coefficient_must_fit_int64():
     assert parse_decimal("9223372036854775807.")[0] == 2**63 - 1
     with pytest.raises(CompileError) as e:
         parse_decimal("9223372036854775808.", 3, 5)
-    assert (e.value.kind, e.value.line, e.value.col) == ("LexError", 3, 5)
+    assert (e.value.code, e.value.line, e.value.col) == ("LEX004", 3, 5)
 
 
 def test_huge_literal_is_a_lex_error_not_a_crash():

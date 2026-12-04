@@ -29,12 +29,12 @@ def compile_text(body, *flags):
 
 def test_lexer_unexpected_character():
     code, _, err = compile_text("    [m] d = 100.0$;", "--emit=tokens")
-    assert code == 1 and "LexError(line 2, col 18): unexpected character '$'" in err
+    assert code == 2 and "spec.phc:2:18: error[LEX001]: unexpected character '$'" in err
 
 
 def test_parser_missing_rsqb():
     code, _, err = compile_text("    [m/s^2 g = 9.81;", "--emit=ast")
-    assert code == 1 and "SyntaxError(line 2, col 12): expected ']'" in err
+    assert code == 2 and "spec.phc:2:12: error[SYN002]: expected ']'" in err
 
 
 def test_parser_quantity_type():
@@ -50,22 +50,22 @@ DECLS = "    [m] d = 100.0;\n    [s] t = 9.80;\n"
 
 def test_semantic_cannot_add():
     code, _, err = compile_text(DECLS + "    auto x = d + t;", "--emit=typed-ast")
-    assert code == 1 and "UnitError(line 4, col 14): cannot add m and s" in err
+    assert code == 2 and "spec.phc:4:14: error[UNIT001]: cannot add m and s" in err
 
 
 def test_semantic_cannot_assign():
     code, _, err = compile_text(DECLS + "    auto v = d / t;\n    [m] y = v;", "--emit=typed-ast")
-    assert code == 1 and "UnitError(line 5, col 5): cannot assign m/s to m" in err
+    assert code == 2 and "spec.phc:5:5: error[UNIT004]: cannot assign m/s to m" in err
 
 
 def test_semantic_cannot_compare():
     code, _, err = compile_text(DECLS + "    if (d < t) print(d);", "--emit=typed-ast")
-    assert code == 1 and "UnitError(line 4, col 9): cannot compare m and s" in err
+    assert code == 2 and "spec.phc:4:9: error[UNIT003]: cannot compare m and s" in err
 
 
 def test_semantic_ambiguous_sigfigs_warning():
     code, _, err = compile_text("    [m] h = 100;", "--emit=typed-ast")
-    assert code == 0 and "Warning(line 2, col 13): ambiguous significant figures in '100'" in err
+    assert code == 0 and "spec.phc:2:13: warning[SF001]: ambiguous significant figures in '100'" in err
 
 
 # ---------- Typo ----------
@@ -73,13 +73,13 @@ def test_semantic_ambiguous_sigfigs_warning():
 def test_typo_velocity_first_candidate():
     body = "    [m/s] velocity = 3.0;\n    [m] velocity2 = 1.0;\n    [s] t = 2.0;\n    [m] dist = velocty * t;"
     code, _, err = compile_text(body, "--emit=typed-ast")
-    assert code == 1 and "NameError(line 5, col 16): 'velocty' is not declared" in err
+    assert code == 2 and "spec.phc:5:16: error[SEM003]: 'velocty' is not declared" in err
     assert "[1] velocity  : m/s  <- dimension matches" in err
 
 
 def test_typo_unknown_unit_candidates():
     code, _, err = compile_text("    [mx] z = 1.0;", "--emit=typed-ast")
-    assert code == 1 and "UnitError(line 2, col 6): unknown unit 'mx'" in err
+    assert code == 2 and "spec.phc:2:6: error[UNIT005]: unknown unit 'mx'" in err
     assert "[1] m  : m " in err
 
 
@@ -118,7 +118,7 @@ def test_precision_out_of_range(precision, monkeypatch):
     monkeypatch.setattr(toolchain, "assemble_and_link", never)
     out, err = io.StringIO(), io.StringIO()
     code = main([str(ROOT / "examples" / "example.phc"), f"--precision={precision}", "-o", "build/never"], out, err)
-    assert code == 1 and err.getvalue() == f"Error: --precision must be between 1 and 18, got {precision}\n"
+    assert code == 2 and err.getvalue() == f"physic: error[DRV002]: --precision must be between 1 and 18, got {precision}\n"
 
 
 # ---------- E2E (real binaries) ----------

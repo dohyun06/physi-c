@@ -1,4 +1,2 @@
-SyntaxError(line 3, col 5): expected ';' but found 'return'
-   3 |     return i;
-     |     ^^^^^^
-[exit 1]
+tests/parser/missing_semicolon.phc:3:5: error[SYN002]: expected ';' but found 'return'
+[exit 2]

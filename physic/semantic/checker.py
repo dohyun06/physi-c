@@ -41,8 +41,8 @@ def _literal_only(e):
     return e.ty is NUMBER or _is_int_literal(e)
 
 
-def _err(kind, msg, node):
-    return CompileError(kind, msg, node.line, node.col, max(node.end_col - node.col, 1))
+def _err(code, msg, node):
+    return CompileError(code, msg, node.line, node.col, max(node.end_col - node.col, 1))
 
 
 class Checker:
@@ -54,7 +54,7 @@ class Checker:
     def check_program(self, prog):
         if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
             f = next((f for f in prog.funcs if f.name != "main"), prog.funcs[-1])
-            raise _err("NameError", "a program must contain exactly one function, 'int main()'", f)
+            raise _err("SEM001", "a program must contain exactly one function, 'int main()'", f)
         try:
             self.block(prog.funcs[0].body)
         except CompileError as e:
@@ -94,16 +94,16 @@ class Checker:
                 declared = DIMENSIONLESS if init.ty is NUMBER else init.ty
             s.init = self.coerce(init, declared, s)
         elif declared is None:
-            raise _err("TypeError", f"'auto {s.name}' needs an initializer to infer its type", s)
+            raise _err("SEM004", f"'auto {s.name}' needs an initializer to infer its type", s)
         s.ty = declared
         self.symbols.declare(Symbol(s.name, declared, None, s))
 
     def stmt_ArrayDecl(self, s):
         declared = self._decl_type(s.type)
         if declared is None:
-            raise _err("TypeError", "an array cannot be declared auto", s)
+            raise _err("SEM005", "an array cannot be declared auto", s)
         if not 1 <= s.size <= MAX_ARRAY:
-            raise _err("TypeError", f"array size must be between 1 and {MAX_ARRAY}", s)
+            raise _err("SEM006", f"array size must be between 1 and {MAX_ARRAY}", s)
         s.ty = declared
         self.symbols.declare(Symbol(s.name, declared, s.size, s))
 
@@ -133,23 +133,23 @@ class Checker:
         self.current = e
         e = self.expr(e)
         if e.ty is not INT:
-            raise _err("TypeError", f"condition must be an int or a comparison, not {e.ty}", e)
+            raise _err("SEM007", f"condition must be an int or a comparison, not {e.ty}", e)
         return e
 
     # ---------- conversions ----------
 
-    def coerce(self, e, target, at, message=None):
+    def coerce(self, e, target, at, code="UNIT004", message=None):
         """Make expression e usable where type `target` is expected (assignment, +, -, compare).
         Same dimension but different scale -> wrap in Convert with the exact factor."""
         message = message or f"cannot assign {e.ty} to {target}"
         if target is INT:
             if e.ty is INT:
                 return e
-            raise _err("TypeError", message, at)
+            raise _err("SEM011", message, at)
         # target is a quantity
         if is_q(e.ty):
             if not e.ty.same_dimension(target):
-                raise _err("UnitError", message, at)
+                raise _err(code, message, at)
             if e.ty.scale != target.scale:
                 # e.g. km -> m: value * (1000 / 1); TAC turns the fraction into a mul and/or div
                 return A.Convert(e, e.ty.scale / target.scale, ty=target, line=e.line, col=e.col, end_col=e.end_col)
@@ -165,7 +165,8 @@ class Checker:
         # an int variable is exact and dimensionless: only a dimensionless quantity accepts it
         if e.ty is INT and target.same_dimension(DIMENSIONLESS):
             return A.Convert(e, 1 / target.scale, ty=target, line=e.line, col=e.col, end_col=e.end_col)
-        raise _err("UnitError" if e.ty is INT else "TypeError", message, at)
+        # only an int variable is left here (types are int, number, or a quantity)
+        raise _err(code, message, at)
 
     # ---------- expressions ----------
 
@@ -182,7 +183,7 @@ class Checker:
     def _lookup(self, name_node):
         sym = self.symbols.lookup(name_node.id)
         if sym is None:
-            e = _err("NameError", f"'{name_node.id}' is not declared", name_node)
+            e = _err("SEM003", f"'{name_node.id}' is not declared", name_node)
             e.typo = TypoSite("name", name_node.line, name_node.col, name_node.id, self.symbols.visible())
             raise e
         return sym
@@ -190,16 +191,16 @@ class Checker:
     def expr_Name(self, e):
         sym = self._lookup(e)
         if sym.array_size is not None:
-            raise _err("TypeError", f"'{e.id}' is an array; use '{e.id}[index]'", e)
+            raise _err("SEM008", f"'{e.id}' is an array; use '{e.id}[index]'", e)
         e.ty = sym.type
 
     def expr_Index(self, e):
         sym = self._lookup(e.base)
         if sym.array_size is None:
-            raise _err("TypeError", f"'{e.base.id}' is not an array", e.base)
+            raise _err("SEM009", f"'{e.base.id}' is not an array", e.base)
         e.index = self.expr(e.index)
         if e.index.ty is not INT:
-            raise _err("TypeError", f"array index must be int, not {e.index.ty}", e.index)
+            raise _err("SEM010", f"array index must be int, not {e.index.ty}", e.index)
         e.ty = sym.type
 
     def expr_Neg(self, e):
@@ -215,13 +216,14 @@ class Checker:
         # + - and comparisons: both sides must have the same dimension
         verb = {"+": "add", "-": "subtract"}.get(e.op, "compare")
         message = f"cannot {verb} {lt} and {rt}"
+        code = {"add": "UNIT001", "subtract": "UNIT002", "compare": "UNIT003"}[verb]
         if is_q(lt) or is_q(rt):
             # the right side is converted into the left side's unit (unless only the right has one)
             if is_q(lt):
-                e.right = self.coerce(e.right, lt, e, message)
+                e.right = self.coerce(e.right, lt, e, code, message)
                 result = lt
             else:
-                e.left = self.coerce(e.left, rt, e, message)
+                e.left = self.coerce(e.left, rt, e, code, message)
                 result = rt
         elif lt is INT and rt is INT:
             result = INT

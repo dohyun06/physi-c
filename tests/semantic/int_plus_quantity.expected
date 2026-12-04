@@ -1,4 +1,2 @@
-UnitError(line 4, col 9): cannot add m and int
-   4 |     d = d + i;
-     |         ^^^^^
-[exit 1]
+tests/semantic/int_plus_quantity.phc:4:9: error[UNIT001]: cannot add m and int
+[exit 2]

@@ -1,4 +1,2 @@
-LexError(line 2, col 18): unexpected character '$'
-   2 |     [m] d = 100.0$;
-     |                  ^
-[exit 1]
+tests/lexer/bad_char.phc:2:18: error[LEX001]: unexpected character '$'
+[exit 2]

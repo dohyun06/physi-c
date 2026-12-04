@@ -70,6 +70,6 @@ def test_example(name, mode, level, results):
 
 def test_typo_demo_without_fixing():
     out, err = io.StringIO(), io.StringIO()
-    assert main([str(EXAMPLES / "typo_demo.phc"), "--no-interactive"], out, err) == 1
-    assert err.getvalue().startswith("NameError(line 14, col 16): 'velocty' is not declared\n")
+    assert main([str(EXAMPLES / "typo_demo.phc"), "--no-interactive"], out, err) == 2
+    assert err.getvalue().startswith(f"{EXAMPLES / 'typo_demo.phc'}:14:16: error[SEM003]: 'velocty' is not declared\n")
     assert "[1] velocity  : m/s  <- dimension matches" in err.getvalue()

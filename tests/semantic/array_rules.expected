@@ -1,4 +1,2 @@
-TypeError(line 6, col 11): 'xs' is an array; use 'xs[index]'
-   6 |     print(xs);
-     |           ^^
-[exit 1]
+tests/semantic/array_rules.phc:6:11: error[SEM008]: 'xs' is an array; use 'xs[index]'
+[exit 2]

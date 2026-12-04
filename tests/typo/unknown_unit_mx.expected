@@ -1,6 +1,4 @@
-UnitError(line 3, col 6): unknown unit 'mx'
-   3 |     [mx] z = 1.0;
-     |      ^^
+tests/typo/unknown_unit_mx.phc:3:6: error[UNIT005]: unknown unit 'mx'
 Did you mean:
   [1] m  : m                      <- dimension matches
   [2] mA : 1/1000 A               <- dimension matches
@@ -10,4 +8,4 @@ Did you mean:
   [6] mN : 1/1000 m*kg/s^2        <- dimension matches
   [7] mV : 1/1000 m^2*kg/(s^3*A)  <- dimension matches
   [8] mW : 1/1000 m^2*kg/s^3      <- dimension matches
-[exit 1]
+[exit 2]

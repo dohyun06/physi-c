@@ -1,4 +1,4 @@
-"""Diagnostics shared by every phase: kind, message, and a source position."""
+"""Diagnostics shared by every phase: a code (docs/errors.md), a message, and a source position."""
 
 from dataclasses import dataclass
 from typing import Optional
@@ -15,23 +15,25 @@ class TypoSite:
 
 
 class CompileError(Exception):
-    """kind is one of LexError, SyntaxError, UnitError, NameError, TypeError, Warning."""
+    """code is LEX/SYN/UNIT/SEM/DRV + 3 digits; SF codes are warnings. Every code is listed in docs/errors.md."""
 
-    def __init__(self, kind, message, line=0, col=0, length=1):
+    def __init__(self, code, message, line=0, col=0, length=1):
         super().__init__(message)
-        self.kind = kind
+        self.code = code
         self.message = message
         self.line = line
         self.col = col
         self.length = max(length, 1)
 
-    def format(self, source):
-        """Render as: header, the offending source line, and a ^^^ marker under the span."""
-        if not self.line:
-            return f"{self.kind}: {self.message}"
-        header = f"{self.kind}(line {self.line}, col {self.col}): {self.message}"
-        lines = source.splitlines()
-        if self.line > len(lines):
+    def format(self, filename, source=None):
+        """One line `FILE:LINE:COL: error[CODE]: message`; with source (--context) also the line and a ^^^ marker."""
+        severity = "warning" if self.code.startswith("SF") else "error"
+        where = "physic" if self.code.startswith("DRV") else filename
+        if self.line:
+            where += f":{self.line}:{self.col}"
+        header = f"{where}: {severity}[{self.code}]: {self.message}"
+        lines = (source or "").splitlines()
+        if not self.line or self.line > len(lines):
             return header
         text = lines[self.line - 1].expandtabs(1)
         gutter = f"{self.line:>4} | "

@@ -1,4 +1,2 @@
-LexError(line 2, col 28): unterminated /* comment
-   2 |     return 0; /* closed */ /* unterminated
-     |                            ^^
-[exit 1]
+tests/parser/unterminated_comment.phc:2:28: error[LEX002]: unterminated /* comment
+[exit 2]

@@ -1,4 +1,2 @@
-TypeError(line 4, col 8): array index must be int, not m
-   4 |     xs[k] = 1.0;
-     |        ^
-[exit 1]
+tests/semantic/index_not_int.phc:4:8: error[SEM010]: array index must be int, not m
+[exit 2]

@@ -1,4 +1,2 @@
-SyntaxError(line 2, col 6): only '1' may appear as a number in a unit, found '2'
-   2 |     [2/s] x;
-     |      ^
-[exit 1]
+tests/parser/unit_bad_number.phc:2:6: error[SYN003]: only '1' may appear as a number in a unit, found '2'
+[exit 2]

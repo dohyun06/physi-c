@@ -127,7 +127,7 @@ class SigFigs:
             n, ambiguous = int_literal_sigfigs(e.value)
             if ambiguous and self.warn:
                 self.warnings.append(CompileError(
-                    "Warning", f"ambiguous significant figures in '{e.value}'; write '{e.value}.' or "
+                    "SF001", f"ambiguous significant figures in '{e.value}'; write '{e.value}.' or "
                     f"'{_sci(e.value)}' to state them",
                     e.line, e.col, e.end_col - e.col))
             return Const(n)

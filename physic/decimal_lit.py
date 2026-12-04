@@ -19,14 +19,14 @@ def parse_decimal(text, line=0, col=0):
     digits = whole + frac
     # length check first: int() refuses huge digit strings (Python's int_max_str_digits)
     if len(digits.lstrip("0")) > 19 or int(digits.lstrip("0") or "0") > INT64_MAX:
-        raise CompileError("LexError", "decimal literal has too many digits (coefficient must fit in 64 bits)",
+        raise CompileError("LEX004", "decimal literal has too many digits (coefficient must fit in 64 bits)",
                            line, col, len(text))
     coef = int(digits.lstrip("0") or "0")   # lstrip: 5000 leading zeros would still trip int()
     e_digits = e.lstrip("+-").lstrip("0")
     e_val = int(e_digits or "0") if len(e_digits) <= 6 else 10**7   # a 5000-digit exponent must not reach int()
     exp = (-e_val if e.startswith("-") else e_val) - len(frac)
     if abs(exp) > MAX_EXP:
-        raise CompileError("LexError", f"decimal literal exponent is out of range (at most {MAX_EXP} in magnitude)",
+        raise CompileError("LEX005", f"decimal literal exponent is out of range (at most {MAX_EXP} in magnitude)",
                            line, col, len(text))
     # Leading zeros only place the point (0.050 -> '50'); every other written digit counts.
     # Zero itself ('0.0') has 1 significant figure by convention.

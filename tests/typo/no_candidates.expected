@@ -1,4 +1,2 @@
-NameError(line 3, col 13): 'zzzzzz' is not declared
-   3 |     [m] q = zzzzzz * 2.0;
-     |             ^^^^^^
-[exit 1]
+tests/typo/no_candidates.phc:3:13: error[SEM003]: 'zzzzzz' is not declared
+[exit 2]

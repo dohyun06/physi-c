@@ -60,6 +60,4 @@ Program
             Return
               .value:
                 IntLit value=0 : int
-Warning(line 2, col 13): ambiguous significant figures in '100'; write '100.' or '1.00e2' to state them
-   2 |     [m] d = 100;
-     |             ^^^
+tests/semantic/literal_contexts.phc:2:13: warning[SF001]: ambiguous significant figures in '100'; write '100.' or '1.00e2' to state them

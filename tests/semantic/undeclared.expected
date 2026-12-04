@@ -1,6 +1,4 @@
-NameError(line 3, col 9): 'dd' is not declared
-   3 |     d = dd * 2;
-     |         ^^
+tests/semantic/undeclared.phc:3:9: error[SEM003]: 'dd' is not declared
 Did you mean:
   [1] d : m  <- dimension matches
-[exit 1]
+[exit 2]

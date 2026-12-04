@@ -1,4 +1,2 @@
-LexError(line 2, col 13): decimal literal has too many digits (coefficient must fit in 64 bits)
-   2 |     [m] x = 12345678901234567890.0;
-     |             ^^^^^^^^^^^^^^^^^^^^^^
-[exit 1]
+tests/semantic/decimal_too_long.phc:2:13: error[LEX004]: decimal literal has too many digits (coefficient must fit in 64 bits)
+[exit 2]

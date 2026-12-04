@@ -28,7 +28,7 @@ class SymbolTable:
         scope = self.scopes[-1]
         if sym.name in scope:
             d = sym.decl
-            raise CompileError("NameError", f"'{sym.name}' is already declared in this scope", d.line, d.col,
+            raise CompileError("SEM002", f"'{sym.name}' is already declared in this scope", d.line, d.col,
                                d.end_col - d.col)
         scope[sym.name] = sym
 

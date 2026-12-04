@@ -1,4 +1,2 @@
-UnitError(line 3, col 5): cannot assign 1 to m
-   3 |     [m] e = 1.0 + i;
-     |     ^^^^^^^^^^^^^^^^
-[exit 1]
+tests/semantic/int_var_plus_literal.phc:3:5: error[UNIT004]: cannot assign 1 to m
+[exit 2]

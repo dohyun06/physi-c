@@ -1,6 +1,4 @@
-NameError(line 4, col 13): 'tme' is not declared
-   4 |     [m] d = tme * 3.0;
-     |             ^^^
+tests/typo/auto_fix_no_match.phc:4:13: error[SEM003]: 'tme' is not declared
 Did you mean:
   [1] time : s  (mismatch: cannot assign s to m)
-[exit 1]
+[exit 2]

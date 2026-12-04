@@ -19,7 +19,7 @@ MAX_ROUNDS = 20
 
 
 class Stop(Exception):
-    """Compilation ends with exit code 1; everything has already been printed."""
+    """Compilation ends with exit code 2; everything has already been printed."""
 
 
 def edit_distance(a, b):
@@ -165,19 +165,19 @@ def _ask(options, stdin, err):
             return options[int(text) - 1] if int(text) else None
 
 
-def _choose(error, options, mode, source, stdin, err):
+def _choose(error, options, mode, args, source, stdin, err):
     """Return the Option to apply, or raise Stop after printing the error."""
     if mode == "auto" and options[0].reason is None:
         o = options[0]
         print(f"auto-fix: '{error.typo.wrong}' -> '{o.text}' (line {o.site.line}, col {o.site.col})", file=err)
         return o
-    print(error.format(source), file=err)
+    print(error.format(args.source, source if args.context else None), file=err)
     print(format_menu(options, with_cancel=mode == "interactive"), file=err)
     if mode != "interactive":
         raise Stop
     choice = _ask(options, stdin, err)
     if choice is None:
-        print("Error: compilation aborted by user", file=err)
+        print(CompileError("DRV005", "compilation aborted by user").format(args.source), file=err)
         raise Stop
     return choice
 
@@ -205,5 +205,5 @@ def check_with_fixes(program, args, source, stdin, err):
             options = rank(pristine, fixes, e)
             if not options:
                 raise
-            fixes.append(_choose(e, options, mode, source, stdin, err).fix())
-    raise CompileError("Error", f"gave up after {MAX_ROUNDS} typo fixes")
+            fixes.append(_choose(e, options, mode, args, source, stdin, err).fix())
+    raise CompileError("SEM012", f"gave up after {MAX_ROUNDS} typo fixes")

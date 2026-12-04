@@ -1,7 +1,5 @@
-NameError(line 6, col 16): 'velocty' is not declared
-   6 |     [m] dist = velocty * t;
-     |                ^^^^^^^
+tests/typo/velocty_no_interactive.phc:6:16: error[SEM003]: 'velocty' is not declared
 Did you mean:
   [1] velocity  : m/s  <- dimension matches
   [2] velocity2 : m    (mismatch: cannot assign m*s to m)
-[exit 1]
+[exit 2]

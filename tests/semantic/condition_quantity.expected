@@ -1,4 +1,2 @@
-TypeError(line 3, col 12): condition must be an int or a comparison, not m
-   3 |     while (d) d = d - 1.0;
-     |            ^
-[exit 1]
+tests/semantic/condition_quantity.phc:3:12: error[SEM007]: condition must be an int or a comparison, not m
+[exit 2]

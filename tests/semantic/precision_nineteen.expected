@@ -1,2 +1,2 @@
-Error: --precision must be between 1 and 18, got 19
-[exit 1]
+physic: error[DRV002]: --precision must be between 1 and 18, got 19
+[exit 2]

@@ -26,7 +26,9 @@ def run(path, emit):
     extra = shlex.split(first.split("args:", 1)[1]) if first.startswith("// args:") else []
     out, err = io.StringIO(), io.StringIO()
     code = main([str(path), f"--emit={emit}", *extra], out, err)
-    return out.getvalue() + err.getvalue() + (f"[exit {code}]\n" if code else "")
+    # diagnostics name the file as given; show it relative to the repo so the files match on every machine
+    text = (out.getvalue() + err.getvalue()).replace(str(path), path.relative_to(TESTS.parent).as_posix())
+    return text + (f"[exit {code}]\n" if code else "")
 
 
 @pytest.mark.parametrize("path", CASES, ids=lambda p: f"{p.parent.name}/{p.stem}")

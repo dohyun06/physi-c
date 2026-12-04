@@ -38,13 +38,18 @@ def _describe_terminal(name):
 
 
 def _lex_error(e):
-    return CompileError("LexError", f"unexpected character '{e.char}'", e.line, e.column)
+    return CompileError("LEX001", f"unexpected character {e.char!r}", e.line, e.column)
+
+
+def _short(tok):
+    """Token text for a message: a megabyte-long name must not become a megabyte-long error line."""
+    return str(tok) if len(tok) <= 40 else str(tok)[:37] + "..."
 
 
 def _syntax_error(e):
     tok = e.token
     if tok.type == "$END":
-        return CompileError("SyntaxError", "unexpected end of input", e.line if e.line > 0 else 0, e.column if e.column > 0 else 0)
+        return CompileError("SYN001", "unexpected end of input", e.line if e.line > 0 else 0, e.column if e.column > 0 else 0)
     # e.expected comes from an LALR state whose lookaheads were merged with other contexts,
     # so it can list tokens that are not actually valid here; accepts() replays the parser
     # on each candidate token and keeps only the truly acceptable ones.
@@ -54,7 +59,7 @@ def _syntax_error(e):
         want = _describe_terminal(preferred[0])
     else:
         want = "one of " + ", ".join(sorted(_describe_terminal(t) for t in expected))
-    return CompileError("SyntaxError", f"expected {want} but found '{tok}'", tok.line, tok.column, len(tok))
+    return CompileError("SYN002", f"expected {want} but found {_short(tok)!r}", tok.line, tok.column, len(tok))
 
 
 _COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/|/\*", re.DOTALL)
@@ -62,12 +67,15 @@ _COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/|/\*", re.DOTALL)
 
 def _check_comments(source):
     """Without this, an unclosed /* lexes as '/' '*' and surfaces as a confusing SyntaxError.
-    Scanning comments in order keeps a /* inside a // comment from counting."""
+    Scanning comments in order keeps a /* inside a // comment from counting.
+    Also rejects a file with no code at all (empty, blank, or only comments)."""
     for m in _COMMENTS.finditer(source):
         if m.group() == "/*":
             line = source.count("\n", 0, m.start()) + 1
             col = m.start() - (source.rfind("\n", 0, m.start()) + 1) + 1
-            raise CompileError("LexError", "unterminated /* comment", line, col, 2)
+            raise CompileError("LEX002", "unterminated /* comment", line, col, 2)
+    if not _COMMENTS.sub(" ", source).strip(" \t\f\r\n"):   # the grammar's WS only, not Unicode spaces
+        raise CompileError("SYN004", "empty program: the file contains no code")
 
 
 def tokens(source):
@@ -153,7 +161,7 @@ class ToAST(Transformer):
 
     def unit_one(self, meta, c):
         if c[0] != "1":
-            raise CompileError("SyntaxError", f"only '1' may appear as a number in a unit, found '{c[0]}'",
+            raise CompileError("SYN003", f"only '1' may appear as a number in a unit, found '{c[0]}'",
                                c[0].line, c[0].column, len(c[0]))
         return A.UnitOne(**_span(c[0]))
 
@@ -162,7 +170,7 @@ class ToAST(Transformer):
         n = _to_int(exp)
         if n > MAX_UNIT_POW:
             # km^99999 would make an astronomically large exact scale
-            raise CompileError("UnitError", f"unit exponent must be at most {MAX_UNIT_POW}, found '{exp}'",
+            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{exp}'",
                                exp.line, exp.column, len(exp))
         return A.UnitPow(base, -n if minus else n, **_span(meta))
 
@@ -205,7 +213,7 @@ class ToAST(Transformer):
     def int_lit(self, meta, c):
         tok = c[0]
         if _to_int(tok) > INT64_MAX:
-            raise CompileError("LexError", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
+            raise CompileError("LEX003", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
         return A.IntLit(_to_int(tok), **_span(tok))
 
     def dec_lit(self, meta, c):

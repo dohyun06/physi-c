@@ -1,4 +1,2 @@
-SyntaxError(line 2, col 12): expected ']' but found 'g'
-   2 |     [m/s^2 g = 9.81;
-     |            ^
-[exit 1]
+tests/parser/missing_rsqb.phc:2:12: error[SYN002]: expected ']' but found 'g'
+[exit 2]

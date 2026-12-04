@@ -1,4 +1,2 @@
-UnitError(line 4, col 19): unit conversion factor 1000000000000000000000000000 is too large for 64-bit decimals
-   4 |     [m^3] small = big;
-     |                   ^^^
-[exit 1]
+tests/tac/factor_too_large.phc:4:19: error[UNIT008]: unit conversion factor 1000000000000000000000000000 is too large for 64-bit decimals
+[exit 2]

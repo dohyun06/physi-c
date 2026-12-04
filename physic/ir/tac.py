@@ -411,7 +411,7 @@ class Lowering:
         for op, n in (("*", e.factor.numerator), ("/", e.factor.denominator)):
             if n > 2**63 - 1:
                 # the runtime keeps decimal coefficients in int64 (e.g. Gm^3 -> m^3 needs 10^27)
-                raise CompileError("UnitError", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
+                raise CompileError("UNIT008", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
                                    e.line, e.col, max(e.end_col - e.col, 1))
             if n != 1:
                 t = self.temp("dec")

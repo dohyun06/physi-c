@@ -38,8 +38,8 @@ def test_pick_first():
 
 def test_cancel():
     code, out, err = run("0\n")
-    assert code == 1 and out == ""
-    assert err.endswith("Error: compilation aborted by user\n")
+    assert code == 2 and out == ""
+    assert err.endswith("physic: error[DRV005]: compilation aborted by user\n")
 
 
 def test_invalid_input_reprompts():
@@ -50,12 +50,12 @@ def test_invalid_input_reprompts():
 
 def test_eof_aborts():
     code, _, err = run("")
-    assert code == 1 and "Error: compilation aborted by user" in err
+    assert code == 2 and "physic: error[DRV005]: compilation aborted by user" in err
 
 
 def test_pick_mismatch_reports_its_error():
     code, _, err = run("2\n")
-    assert code == 1 and "UnitError(line 6, col 5): cannot assign m*s to m" in err
+    assert code == 2 and ":6:5: error[UNIT004]: cannot assign m*s to m" in err
 
 
 def test_superscript_digit_reprompts_instead_of_crashing():
@@ -73,8 +73,8 @@ def _repeated_typo(n):
         code = compile_source(source, args, out, err)
     except (CompileError, Stop) as e:
         if isinstance(e, CompileError):
-            print(e.format(source), file=err)
-        code = 1
+            print(e.format("-"), file=err)
+        code = 2
     return code, err.getvalue()
 
 
@@ -85,4 +85,4 @@ def test_twenty_fixes_are_allowed():
 
 def test_twenty_one_fixes_give_up():
     code, err = _repeated_typo(21)
-    assert code == 1 and "gave up after 20 typo fixes" in err
+    assert code == 2 and "-: error[SEM012]: gave up after 20 typo fixes" in err

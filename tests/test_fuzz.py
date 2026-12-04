@@ -86,16 +86,16 @@ def test_mutants_never_crash(index):
 
 # Crashes found by fuzzing (and by probing the limits around them), each now a clean CompileError.
 REGRESSIONS = {
-    "huge_exponent": ("print(1.5e-12 + 3.0e922337203685477580712);", "LexError(line 2, col 21): decimal literal exponent"),
+    "huge_exponent": ("print(1.5e-12 + 3.0e922337203685477580712);", "fuzz.phc:2:21: error[LEX005]: decimal literal exponent"),
     "exponent_digits": ("print(1.0e" + "1" * 5000 + ");", "decimal literal exponent is out of range"),
     "int_leading_zeros": ("int a = " + "0" * 5000 + "1; print(a);", None),
     "dec_leading_zeros": ("[m] a = " + "0" * 5000 + "1.5; print(a);", None),
-    "unit_exponent": ("[km^9999] a = 1.0;", "UnitError(line 2, col 9): unit exponent must be at most 9, found '9999'"),
-    "nested_unit_pow": ("[((((km)^9)^9)^9)^9] a = 1.0;", "UnitError(line 2, col 7): unit scale is too large"),
-    "array_size": ("[m] xs[99999999999999]; xs[0] = 1.0;", "TypeError(line 2, col 5): array size must be between 1 and 100000"),
+    "unit_exponent": ("[km^9999] a = 1.0;", "fuzz.phc:2:9: error[UNIT007]: unit exponent must be at most 9, found '9999'"),
+    "nested_unit_pow": ("[((((km)^9)^9)^9)^9] a = 1.0;", "fuzz.phc:2:7: error[UNIT006]: unit scale is too large"),
+    "array_size": ("[m] xs[99999999999999]; xs[0] = 1.0;", "fuzz.phc:2:5: error[SEM006]: array size must be between 1 and 100000"),
     "array_size_digits": ("int xs[" + "9" * 5000 + "];", "array size must be between 1 and 100000"),
-    "deep_negation": ("int a = " + "-" * 5000 + "1;", "Error: program is nested too deeply"),
-    "deep_if": ("if (1) " * 3000 + "print(1);", "Error: program is nested too deeply"),
+    "deep_negation": ("int a = " + "-" * 5000 + "1;", "fuzz.phc: error[SYN005]: program is nested too deeply"),
+    "deep_if": ("if (1) " * 3000 + "print(1);", "fuzz.phc: error[SYN005]: program is nested too deeply"),
 }
 
 
@@ -108,4 +108,4 @@ def test_fuzz_regression(name):
         assert compile_source(source, args, io.StringIO(), io.StringIO(), io.StringIO()) == 0
         assert expected is None
     except CompileError as e:
-        assert expected is not None and expected in e.format(source)
+        assert expected is not None and expected in e.format("fuzz.phc")

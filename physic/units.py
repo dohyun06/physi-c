@@ -120,7 +120,7 @@ def eval_unit(node):
     if isinstance(node, A.UnitSym):
         parts = split_symbol(node.symbol)
         if parts is None:
-            e = CompileError("UnitError", f"unknown unit '{node.symbol}'", node.line, node.col, len(node.symbol))
+            e = CompileError("UNIT005", f"unknown unit '{node.symbol}'", node.line, node.col, len(node.symbol))
             e.typo = TypoSite("unit", node.line, node.col, node.symbol)
             raise e
         return QuantityType.from_symbol(*parts)
@@ -137,6 +137,6 @@ MAX_SCALE_BITS = 1024   # far past any int64 conversion factor; nested powers li
 
 def _bounded(q, node):
     if max(q.scale.numerator.bit_length(), q.scale.denominator.bit_length()) > MAX_SCALE_BITS:
-        raise CompileError("UnitError", "unit scale is too large", node.line, node.col,
+        raise CompileError("UNIT006", "unit scale is too large", node.line, node.col,
                            max(node.end_col - node.col, 1))
     return q
