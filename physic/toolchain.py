@@ -79,7 +79,8 @@ def build_and_run_many(workdir, programs):
     r = _sh("; ".join(steps), workdir)
     results = {}
     for name in programs:
-        output = (workdir / f"{name}.out").read_text(encoding="utf-8") if (workdir / f"{name}.out").exists() else r.stderr
+        out_file = workdir / f"{name}.out"
+        output = out_file.read_text(encoding="utf-8") if out_file.exists() else r.stderr
         code_file = workdir / f"{name}.code"
         if not code_file.exists():
             raise ToolchainError(f"{name}: build failed:\n{output}")

@@ -70,7 +70,8 @@ def test_random_decimal():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(sources[name], encoding="utf-8")
         out, err = io.StringIO(), io.StringIO()
-        assert main([str(path), "--emit=asm", "-O0", "--sigfigs=off", f"--precision={p}"], out, err) == 0, err.getvalue()
+        code = main([str(path), "--emit=asm", "-O0", "--sigfigs=off", f"--precision={p}"], out, err)
+        assert code == 0, err.getvalue()
         programs[name] = out.getvalue()
     results = toolchain.build_and_run_many(BUILD, programs)
     for name, lines in expected.items():

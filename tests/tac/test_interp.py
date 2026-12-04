@@ -7,10 +7,15 @@ import pytest
 
 from physic import lexer_parser
 from physic.ir import tac
-from physic.ir.interp import TacRuntimeError, format_sigfigs, run, run_vars
+from physic.ir.interp import TacRuntimeError, _execute, format_sigfigs, run
 from physic.semantic import checker, sigfigs
 
 EXAMPLE = (Path(__file__).parent / "example_on.phc").read_text(encoding="utf-8")
+
+
+def run_vars(func):
+    """Execute without printing and return the final variables (sf values included)."""
+    return _execute(func, 14, True, None)
 
 
 def build(src, sf=False):

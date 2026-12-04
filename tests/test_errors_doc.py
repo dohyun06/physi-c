@@ -48,14 +48,14 @@ def _cannot_write(monkeypatch):
 
 # codes whose trigger is not a short program body
 SPECIAL = {
-    "SYN004": lambda mp: compile_text("  // only a comment\n"),
-    "SYN005": lambda mp: compile_text("int main() { int a = " + "-" * 5000 + "1; return 0; }"),
-    "SEM012": lambda mp: compile_text(TYPO.replace("print(velocty);", "print(velocty); " * 21), "--auto-fix"),
-    "DRV001": lambda mp: run_main(str(ROOT / "no_such_file.phc")),
-    "DRV002": lambda mp: run_main(EXAMPLE, "--precision=0"),
+    "SYN004": lambda _: compile_text("  // only a comment\n"),
+    "SYN005": lambda _: compile_text("int main() { int a = " + "-" * 5000 + "1; return 0; }"),
+    "SEM012": lambda _: compile_text(TYPO.replace("print(velocty);", "print(velocty); " * 21), "--auto-fix"),
+    "DRV001": lambda _: run_main(str(ROOT / "no_such_file.phc")),
+    "DRV002": lambda _: run_main(EXAMPLE, "--precision=0"),
     "DRV003": _cannot_write,
     "DRV004": _no_toolchain,
-    "DRV005": lambda mp: compile_text(TYPO, stdin=TTY("0\n")),
+    "DRV005": lambda _: compile_text(TYPO, stdin=TTY("0\n")),
 }
 
 

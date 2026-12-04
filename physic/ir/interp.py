@@ -149,8 +149,3 @@ def run(func, precision=14, sigfigs=False):
     out = io.StringIO()
     _execute(func, precision, sigfigs, out)
     return out.getvalue()
-
-
-def run_vars(func, precision=14):
-    """Execute without printing and return the final variables (sf values included)."""
-    return _execute(func, precision, True, None)

@@ -84,7 +84,8 @@ def random_program(rng, count=40):
         if r < 0.75:
             return rng.choice(ints)
         op = rng.choice("+-*/")
-        return f"{rng.choice(ints)} {op} {divisor(ints + ['0', '1', '2']) if op == '/' else rng.choice(ints + ['0', '1'])}"
+        right = divisor(ints + ['0', '1', '2']) if op == '/' else rng.choice(ints + ['0', '1'])
+        return f"{rng.choice(ints)} {op} {right}"
 
     def dexpr():
         r = rng.random()

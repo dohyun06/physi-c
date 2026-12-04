@@ -118,7 +118,8 @@ def test_precision_out_of_range(precision, monkeypatch):
     monkeypatch.setattr(toolchain, "assemble_and_link", never)
     out, err = io.StringIO(), io.StringIO()
     code = main([str(ROOT / "examples" / "example.phc"), f"--precision={precision}", "-o", "build/never"], out, err)
-    assert code == 2 and err.getvalue() == f"physic: error[DRV002]: --precision must be between 1 and 18, got {precision}\n"
+    assert code == 2
+    assert err.getvalue() == f"physic: error[DRV002]: --precision must be between 1 and 18, got {precision}\n"
 
 
 # ---------- E2E (real binaries) ----------

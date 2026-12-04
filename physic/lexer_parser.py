@@ -49,7 +49,7 @@ def _short(tok):
 def _syntax_error(e):
     tok = e.token
     if tok.type == "$END":
-        return CompileError("SYN001", "unexpected end of input", e.line if e.line > 0 else 0, e.column if e.column > 0 else 0)
+        return CompileError("SYN001", "unexpected end of input", max(e.line, 0), max(e.column, 0))
     # e.expected comes from an LALR state whose lookaheads were merged with other contexts,
     # so it can list tokens that are not actually valid here; accepts() replays the parser
     # on each candidate token and keeps only the truly acceptable ones.

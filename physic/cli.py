@@ -12,7 +12,8 @@ from .semantic import sigfigs, typo
 
 EMITS = ["tokens", "ast", "typed-ast", "tac", "opt-tac", "asm"]
 # run.sh --phase NAME: the demo/grading names for --emit; "run" builds build/<name> and runs it
-PHASES = {"lex": "tokens", "parse": "ast", "sema": "typed-ast", "ir": "tac", "opt": "opt-tac", "asm": "asm", "run": None}
+PHASES = {"lex": "tokens", "parse": "ast", "sema": "typed-ast", "ir": "tac", "opt": "opt-tac", "asm": "asm",
+          "run": None}
 
 
 def build_arg_parser():
@@ -90,7 +91,8 @@ def _compile(source, args, out, err, stdin):
 
 
 def _reason(e):
-    """OSError -> a short lowercase reason (strerror differs by OS, e.g. a directory is 'Permission denied' on Windows)."""
+    """OSError -> a short lowercase reason.
+    strerror differs by OS, e.g. a directory is 'Permission denied' on Windows."""
     if isinstance(e, FileNotFoundError):
         return "no such file or directory"
     if isinstance(e, IsADirectoryError):

@@ -13,7 +13,8 @@ from typing import Optional
 from .. import ast_nodes as A
 from ..errors import CompileError
 from ..semantic.checker import INT, NUMBER
-from ..semantic.sigfigs import EXACT, AddRule, Const, Min as SfMin, Var
+from ..semantic.sigfigs import EXACT, AddRule, Const, Var
+from ..semantic.sigfigs import Min as SfMin
 
 SF_EXACT = 99   # above the max precision 18, so it never wins a min (DESIGN §9)
 COMPARE = ("<", ">", "<=", ">=", "==", "!=")

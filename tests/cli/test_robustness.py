@@ -25,7 +25,8 @@ BAD = {
 
 
 # a long name or number is still a valid token, so the huge lines are rejected from the parser on
-CASES = [(n, e) for n in BAD for e in ["tokens", "ast", "typed-ast", "tac"] if not (e == "tokens" and n.startswith("huge"))]
+CASES = [(n, e) for n in BAD for e in ["tokens", "ast", "typed-ast", "tac"]
+         if not (e == "tokens" and n.startswith("huge"))]
 
 
 @pytest.mark.parametrize("name, emit", CASES)
@@ -42,7 +43,8 @@ def test_binary_garbage_file(phase):
     out, err = io.StringIO(), io.StringIO()
     path = str(HERE / "garbage.src")
     assert main(["--phase", phase, path], out, err, io.StringIO()) == 2
-    assert err.getvalue() == f"physic: error[DRV001]: cannot read '{path}': not a UTF-8 text file (invalid byte at offset 4)\n"
+    assert err.getvalue() == (f"physic: error[DRV001]: cannot read '{path}': "
+                              "not a UTF-8 text file (invalid byte at offset 4)\n")
 
 
 def test_internal_error_is_one_line_and_exit_1(monkeypatch):

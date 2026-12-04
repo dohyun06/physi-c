@@ -5,7 +5,19 @@ requires-python = ">=3.10"
 dependencies = ["lark>=1.1"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "ruff", "vulture"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.vulture]
+paths = ["physic", "vulture_whitelist.py"]
+min_confidence = 60
+# the checker, TAC builder and code generator dispatch to these by name: getattr(self, "stmt_" + type(s).__name__)
+ignore_names = ["stmt_*", "expr_*", "ins_*"]

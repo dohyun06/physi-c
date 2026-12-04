@@ -10,7 +10,7 @@ from dataclasses import dataclass, fields
 
 from .. import ast_nodes as A
 from ..errors import CompileError
-from ..units import PREFIXES, UNITS, BASE_NAMES, QuantityType, format_display
+from ..units import BASE_NAMES, PREFIXES, UNITS, QuantityType, format_display
 from . import checker
 
 MAX_DISTANCE = 2
