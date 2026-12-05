@@ -81,8 +81,11 @@ int main() {
 ## 설치
 
 - Python 3.10 이상: `pip install -e ".[test]"` (의존성은 `lark`, 테스트용 `pytest`)
+  - macOS(Homebrew Python)는 시스템 pip 설치가 막혀 있으니 레포에 venv를 만든다:
+    `python3 -m venv .venv && .venv/bin/pip install -e ".[test]"`. `run.sh`는 `.venv/bin/python`이 있으면 venv를 켜지 않아도 그것을 쓴다.
 - 어셈블·링크·실행용 x86-64 Linux 툴체인
-  - **Windows**: Docker Desktop을 켜고 `docker pull gcc:14`. 컴파일러가 `gcc:14` 컨테이너 안에서 gcc를 부른다.
+  - **Windows**: Docker Desktop을 켜고 `docker pull --platform linux/amd64 gcc:14`. 컴파일러가 `gcc:14` 컨테이너 안에서 gcc를 부른다.
+  - **macOS**: Docker Desktop이나 OrbStack을 켜고 `docker pull --platform linux/amd64 gcc:14`. Apple Silicon에서도 amd64 이미지를 에뮬레이션으로 돌린다.
   - **Linux x86-64**: `gcc`가 있으면 직접 쓴다(Docker 불필요).
 - 툴체인은 전체 컴파일(`-o`)과 e2e 테스트에만 필요하다. `--emit`으로 보는 중간 단계와 나머지 테스트는 Python만 있으면 된다.
 
@@ -95,17 +98,20 @@ python -m physic examples/example.phc -o build/example
 python -m physic examples/example.phc --sigfigs=off -o build/example_off
 ```
 
-실행. 결과물은 Linux ELF라서 Windows에서는 Docker로 실행한다.
+실행. 결과물은 Linux ELF라서 Windows·macOS에서는 Docker로 실행한다.
 
 ```sh
 # Linux
 ./build/example
 
+# macOS
+docker run --rm --platform linux/amd64 -v "$PWD/build:/work" -w /work gcc:14 ./example
+
 # Windows PowerShell
-docker run --rm -v "${PWD}/build:/work" -w /work gcc:14 ./example
+docker run --rm --platform linux/amd64 -v "${PWD}/build:/work" -w /work gcc:14 ./example
 
 # Windows Git Bash: MSYS가 /work 같은 경로를 Windows 경로로 바꾸지 않게 MSYS_NO_PATHCONV=1
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/build:/work" -w /work gcc:14 ./example
+MSYS_NO_PATHCONV=1 docker run --rm --platform linux/amd64 -v "$PWD/build:/work" -w /work gcc:14 ./example
 # 10.2 m/s
 # 2.6e3 m
 ```

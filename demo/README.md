@@ -189,7 +189,7 @@ echo $?
 
 ## 보너스: 실제로 실행
 
-x86-64 어셈블리로 컴파일해서 실행한다(Windows는 Docker `gcc:14`, Linux는 gcc). 프로그램 출력만 나온다.
+x86-64 어셈블리로 컴파일해서 실행한다(Windows·macOS는 Docker `gcc:14`, Linux는 gcc). 프로그램 출력만 나온다.
 
 ```text
 $ ./run.sh --phase run examples/example.phc
