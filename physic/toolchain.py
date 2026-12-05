@@ -40,8 +40,9 @@ def _sh(script, workdir):
                               cwd=workdir, capture_output=True, text=True)
     if not shutil.which("docker"):
         raise ToolchainError(NO_TOOLCHAIN)
-    cmd = ["docker", "run", "--rm", "-v", f"{workdir}:/work", "-v", f"{RUNTIME.parent}:/rt:ro",
-           "-w", "/work", IMAGE, "sh", "-c", script.replace("{rt}", "/rt/runtime.s")]
+    # pin amd64: on arm64 hosts a plain gcc:14 resolves to the arm64 image, which can't assemble x86-64
+    cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{workdir}:/work",
+           "-v", f"{RUNTIME.parent}:/rt:ro", "-w", "/work", IMAGE, "sh", "-c", script.replace("{rt}", "/rt/runtime.s")]
     return subprocess.run(cmd, capture_output=True, text=True)
 
 

@@ -102,10 +102,10 @@ python -m physic examples/example.phc --sigfigs=off -o build/example_off
 ./build/example
 
 # Windows PowerShell
-docker run --rm -v "${PWD}/build:/work" -w /work gcc:14 ./example
+docker run --rm --platform linux/amd64 -v "${PWD}/build:/work" -w /work gcc:14 ./example
 
 # Windows Git Bash: MSYS가 /work 같은 경로를 Windows 경로로 바꾸지 않게 MSYS_NO_PATHCONV=1
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/build:/work" -w /work gcc:14 ./example
+MSYS_NO_PATHCONV=1 docker run --rm --platform linux/amd64 -v "$PWD/build:/work" -w /work gcc:14 ./example
 # 10.2 m/s
 # 2.6e3 m
 ```
