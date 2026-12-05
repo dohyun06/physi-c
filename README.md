@@ -81,6 +81,8 @@ int main() {
 ## 설치
 
 - Python 3.10 이상: `pip install -e ".[test]"` (의존성은 `lark`, 테스트용 `pytest`)
+  - macOS(Homebrew Python)는 시스템 pip 설치가 막혀 있으니 레포에 venv를 만든다:
+    `python3 -m venv .venv && .venv/bin/pip install -e ".[test]"`. `run.sh`는 `.venv/bin/python`이 있으면 venv를 켜지 않아도 그것을 쓴다.
 - 어셈블·링크·실행용 x86-64 Linux 툴체인
   - **Windows**: Docker Desktop을 켜고 `docker pull --platform linux/amd64 gcc:14`. 컴파일러가 `gcc:14` 컨테이너 안에서 gcc를 부른다.
   - **macOS**: Docker Desktop이나 OrbStack을 켜고 `docker pull --platform linux/amd64 gcc:14`. Apple Silicon에서도 amd64 이미지를 에뮬레이션으로 돌린다.
