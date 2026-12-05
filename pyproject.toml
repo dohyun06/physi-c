@@ -7,6 +7,9 @@ dependencies = ["lark>=1.1"]
 [project.optional-dependencies]
 test = ["pytest", "ruff", "vulture"]
 
+[tool.setuptools.packages.find]
+include = ["physic*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
