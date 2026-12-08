@@ -24,9 +24,10 @@ BAD = {
 }
 
 
-# a long name or number is still a valid token, so the huge lines are rejected from the parser on
+# a long name or number is still a valid token, and an empty file has no tokens at all (SYN004 is the parser's
+# check), so those are rejected from the parser on
 CASES = [(n, e) for n in BAD for e in ["tokens", "ast", "typed-ast", "tac"]
-         if not (e == "tokens" and n.startswith("huge"))]
+         if not (e == "tokens" and n.startswith(("huge", "empty", "whitespace", "comment_only")))]
 
 
 @pytest.mark.parametrize("name, emit", CASES)
@@ -36,6 +37,14 @@ def test_bad_source_exits_2_with_one_coded_line(name, emit):
     assert run_source(BAD[name], args, out, err, io.StringIO()) == 2
     lines = err.getvalue().splitlines()
     assert out.getvalue() == "" and len(lines) == 1 and FIRST_LINE.match(lines[0]) and len(lines[0]) < 200
+
+
+@pytest.mark.parametrize("name", ["empty", "whitespace", "comment_only"])
+def test_no_code_has_no_tokens(name):
+    args = build_arg_parser().parse_args(["bad.src", "--emit=tokens"])
+    out, err = io.StringIO(), io.StringIO()
+    assert run_source(BAD[name], args, out, err, io.StringIO()) == 0
+    assert out.getvalue() == "" and err.getvalue() == ""
 
 
 @pytest.mark.parametrize("phase", ["lex", "ir"])

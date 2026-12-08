@@ -26,7 +26,7 @@ FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
 | SYN001 | 구문 | `unexpected end of input` | 전체 프로그램 `int main() { print(1);` |
 | SYN002 | 구문 | `expected X but found 'T'` | `[m/s^2 g = 9.81;` |
 | SYN003 | 구문 | `only '1' may appear as a number in a unit, found 'N'` | `[2/s] x;` |
-| SYN004 | 구문 | `empty program: the file contains no code` | 빈 파일, 공백이나 주석만 있는 파일 |
+| SYN004 | 구문 | `empty program: the file contains no code` | 빈 파일, 공백이나 주석만 있는 파일 (`--emit=tokens`는 토큰 없이 성공) |
 | SYN005 | 구문 | `program is nested too deeply` | `int a = ` 뒤에 `-` 5000개와 `1;` |
 | UNIT001 | 단위 | `cannot add A and B` | `[m] d = 1.0; [s] t = 1.0; auto x = d + t;` |
 | UNIT002 | 단위 | `cannot subtract A and B` | `[m] d = 1.0; [s] t = 1.0; auto x = d - t;` |

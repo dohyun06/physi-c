@@ -67,19 +67,22 @@ _COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/|/\*", re.DOTALL)
 
 def _check_comments(source):
     """Without this, an unclosed /* lexes as '/' '*' and surfaces as a confusing SyntaxError.
-    Scanning comments in order keeps a /* inside a // comment from counting.
-    Also rejects a file with no code at all (empty, blank, or only comments)."""
+    Scanning comments in order keeps a /* inside a // comment from counting."""
     for m in _COMMENTS.finditer(source):
         if m.group() == "/*":
             line = source.count("\n", 0, m.start()) + 1
             col = m.start() - (source.rfind("\n", 0, m.start()) + 1) + 1
             raise CompileError("LEX002", "unterminated /* comment", line, col, 2)
+
+
+def _check_not_empty(source):
+    """A file with no code at all (empty, blank, or only comments) is a parser concern, not a lexical one."""
     if not _COMMENTS.sub(" ", source).strip(" \t\f\r\n"):   # the grammar's WS only, not Unicode spaces
         raise CompileError("SYN004", "empty program: the file contains no code")
 
 
 def tokens(source):
-    """Token list for --emit=tokens (comments and whitespace already dropped)."""
+    """Token list for --emit=tokens (comments and whitespace already dropped; an empty file has none)."""
     _check_comments(source)
     try:
         return list(_parser.lex(source))
@@ -90,6 +93,7 @@ def tokens(source):
 def parse(source):
     """Source text -> A.Program. Raises CompileError (LexError / SyntaxError)."""
     _check_comments(source)
+    _check_not_empty(source)
     try:
         tree = _parser.parse(source)
     except UnexpectedCharacters as e:

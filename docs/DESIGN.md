@@ -614,7 +614,7 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
   Python은 `python3 -c ''`가 실제로 성공할 때만 `python3`, 아니면 `python`을 쓴다(Windows Store의 `python3` 스텁은 실패한다).
 - **종료 코드**: 성공 0, 잘못된 프로그램·파일·옵션 2(모든 `CompileError`, 오타 메뉴 취소·비대화형 중단, argparse), 컴파일러
   내부 예외 1(`internal compiler error: Type: message` 한 줄, traceback 없음). `--phase run`은 프로그램 자신의 종료 코드
-  (런타임 에러 1). 빈 파일·공백·주석만 있는 파일은 `SYN004 empty program`.
+  (런타임 에러 1). 빈 파일·공백·주석만 있는 파일은 `SYN004 empty program`(파서의 검사라 `--emit=tokens`/`--phase lex`는 토큰 없이 0으로 끝난다).
 - **한 줄 형식**: `FILE:LINE:COL: error[CODE]: message`(FILE은 명령줄에 준 경로), 위치가 없으면 `FILE: error[CODE]: ...`,
   드라이버 에러는 `physic: error[DRVnnn]: ...`, 경고는 `warning[SF001]`. 메시지 문구는 그대로 두어 명세 표의 텍스트가 계속
   맞는다. 이전의 소스 줄 + `^` 표시는 `--context`로 켤 수 있다. 오타 후보 목록은 첫 줄 뒤에 그대로 나온다.
@@ -622,7 +622,7 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
   kind 대신 코드다. 목록과 예시는 `docs/errors.md`이고, `tests/test_errors_doc.py`가 표의 예시를 전부 컴파일해 코드가 나오는지,
   `physic/`에 있는 코드 문자열이 모두 표에 있는지 확인한다. 이 과정에서 `coerce`의 `TypeError` 분기 하나가 도달 불가능해서
   지웠다(그 자리에 올 수 있는 타입은 int 변수뿐).
-- **견고성**: 빈 파일, 공백, 주석만, 무작위 유니코드, NUL·제어 문자, 1 MB 한 줄, 바이너리 파일이 모두 2와 코드 한 줄로 끝난다
+- **견고성**: 빈 파일, 공백, 주석만(`--emit=tokens`만 예외로 0), 무작위 유니코드, NUL·제어 문자, 1 MB 한 줄, 바이너리 파일이 모두 2와 코드 한 줄로 끝난다
   (`tests/cli/test_robustness.py`). 아주 긴 토큰은 메시지에서 40자로 줄이고, 예상 못 한 문자는 `repr`로 보여서 제어 문자가
   터미널에 그대로 나가지 않는다. 퍼징 변이체도 CLI 경로에서 0이나 2만 내야 한다.
 - **lint와 죽은 코드**: `ruff`(E, F, I, 줄 길이 120)와 `vulture`(신뢰도 60)를 `pyproject.toml`에 설정했고 둘 다 깨끗하다.
