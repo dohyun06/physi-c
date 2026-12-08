@@ -76,9 +76,9 @@ def _unit_hint(tok, source):
         return None
     if k == 0 or toks[k - 1].type not in ("INT_LIT", "DEC_LIT"):
         return None
-    for t in reversed(toks[:k - 1]):   # `[m/s^2 g`: the number is inside an unclosed [unit], not a value
-        if t.type in ("LSQB", "RSQB", "SEMICOLON", "EQUAL", "LBRACE", "RBRACE"):
-            if t.type == "LSQB" and (toks.index(t) == 0 or toks[toks.index(t) - 1].type != "NAME"):
+    for b in range(k - 2, -1, -1):   # `[m/s^2 g`: the number is inside an unclosed [unit], not a value
+        if toks[b].type in ("LSQB", "RSQB", "SEMICOLON", "EQUAL", "LBRACE", "RBRACE"):
+            if toks[b].type == "LSQB" and (b == 0 or toks[b - 1].type != "NAME"):
                 return None
             break
     text = str(tok)
