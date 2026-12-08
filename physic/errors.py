@@ -24,6 +24,7 @@ class CompileError(Exception):
         self.line = line
         self.col = col
         self.length = max(length, 1)
+        self.hint = None   # optional extra advice, printed as a `hint:` line after the error
 
     def format(self, filename, source=None):
         """One line `FILE:LINE:COL: error[CODE]: message`; with source (--context) also the line and a ^^^ marker."""
@@ -33,9 +34,10 @@ class CompileError(Exception):
             where += f":{self.line}:{self.col}"
         header = f"{where}: {severity}[{self.code}]: {self.message}"
         lines = (source or "").splitlines()
+        hint = f"\nhint: {self.hint}" if self.hint else ""
         if not self.line or self.line > len(lines):
-            return header
+            return header + hint
         text = lines[self.line - 1].expandtabs(1)
         gutter = f"{self.line:>4} | "
         marker = " " * (len(gutter) - 2) + "| " + " " * (self.col - 1) + "^" * self.length
-        return f"{header}\n{gutter}{text}\n{marker}"
+        return f"{header}\n{gutter}{text}\n{marker}{hint}"

@@ -1,0 +1,7 @@
+int main() {
+    [m^2] a = 1.0;
+    while (a < 123.2 m^2) {
+        a = a + 1.0;
+    }
+    return 0;
+}

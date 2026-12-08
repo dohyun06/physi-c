@@ -1,0 +1,4 @@
+int main() {
+    [m/s^2] g = 9.81 m/s^2;
+    return 0;
+}

@@ -55,6 +55,9 @@ FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
 | DRV004 | 드라이버 | 툴체인 실패 (`no toolchain: ...`, `gcc failed: ...`) | gcc도 Docker도 없이 `-o`로 빌드 |
 | DRV005 | 드라이버 | `compilation aborted by user` | 오타 메뉴에서 `0` 입력 |
 
+SYN002는 숫자 바로 뒤에 단위를 쓴 경우(`[m] d = 100m;`, `while (i < 123.2 m^2)`)에만 둘째 줄 `hint: ...`를 덧붙인다.
+선언이면 단위를 타입으로 옮기라고, 대입이나 식이면 단위를 빼라고 안내한다. 코드는 그대로 SYN002다.
+
 명령줄 사용법 오류(모르는 옵션, 파일 인자 없음, `--phase` 값 오류)는 argparse가 사용법을 출력하고 종료 코드 2로 끝난다(코드 없음).
 빌드한 프로그램의 런타임 에러(`runtime error: decimal division by zero` 등)는 컴파일러가 아니라 프로그램이 내는 것이라 이 표에
 없고, `--phase run`의 종료 코드는 프로그램 자신의 종료 코드다(런타임 에러는 1).

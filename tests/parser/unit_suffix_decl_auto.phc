@@ -1,0 +1,4 @@
+int main() {
+    auto d = 5 m;
+    return 0;
+}

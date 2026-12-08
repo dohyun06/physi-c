@@ -1,0 +1,2 @@
+tests/parser/unit_suffix_non_unit.phc:2:16: error[SYN002]: expected ';' but found 'x'
+[exit 2]

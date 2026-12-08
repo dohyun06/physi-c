@@ -1,0 +1,5 @@
+int main() {
+    [m] xs[3];
+    xs[1] = 100 m;
+    return 0;
+}
