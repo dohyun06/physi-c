@@ -1,3 +1,3 @@
 tests/parser/unit_suffix_assign_array.phc:3:17: error[SYN002]: expected ';' but found 'm'
-hint: drop the unit; 100 takes the unit of 'xs[1]' from its declaration
+hint: drop the unit (then 100 is in the unit of 'xs[1]'), or convert: [m] c = 100; xs[1] = c;
 [exit 2]

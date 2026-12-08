@@ -76,9 +76,10 @@ def _unit_hint(tok, source):
         return None
     if k == 0 or toks[k - 1].type not in ("INT_LIT", "DEC_LIT"):
         return None
-    for b in range(k - 2, -1, -1):   # `[m/s^2 g`: the number is inside an unclosed [unit], not a value
+    # inside an unclosed '[': a unit type (`[m/s^2 g`) or an array index (`xs[1 m]`), where a unit never belongs
+    for b in range(k - 2, -1, -1):
         if toks[b].type in ("LSQB", "RSQB", "SEMICOLON", "EQUAL", "LBRACE", "RBRACE"):
-            if toks[b].type == "LSQB" and (b == 0 or toks[b - 1].type != "NAME"):
+            if toks[b].type == "LSQB":
                 return None
             break
     text = str(tok)
@@ -96,15 +97,18 @@ def _unit_hint(tok, source):
         j, text = power(j + 2, text + str(toks[j]) + str(toks[j + 1]))
     n, i = str(toks[k - 1]), k - 1
     before = lambda d: toks[i - d] if i - d >= 0 else None   # noqa: E731
+    # a bare number means the OTHER side's unit, so `d = 2 km` with [m] d would silently mean 2 m: offer both ways
+    other = f"drop the unit (then {n} is in the unit of the other operand), or declare it: [{text}] c = {n};"
     if before(1) is None or before(1).type != "EQUAL":
-        return "drop the unit; a bare number takes the unit of the other operand"
+        return other
     name, kind = before(2), before(3)
     if name is not None and name.type == "NAME" and kind is not None and kind.type in ("RSQB", "INT", "AUTO"):
         return f"units belong to the type: [{text}] {name} = {n};"
     target = _target_start(toks, i - 1)
     if target is None:
-        return "drop the unit; a bare number takes the unit of the other operand"
-    return f"drop the unit; {n} takes the unit of '{source[target:before(1).start_pos].strip()}' from its declaration"
+        return other
+    lhs = source[target:before(1).start_pos].strip()
+    return f"drop the unit (then {n} is in the unit of '{lhs}'), or convert: [{text}] c = {n}; {lhs} = c;"
 
 
 def _target_start(toks, eq):

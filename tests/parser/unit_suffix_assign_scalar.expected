@@ -1,3 +1,3 @@
 tests/parser/unit_suffix_assign_scalar.phc:3:13: error[SYN002]: expected ';' but found 'm'
-hint: drop the unit; 9.8 takes the unit of 'd' from its declaration
+hint: drop the unit (then 9.8 is in the unit of 'd'), or convert: [m] c = 9.8; d = c;
 [exit 2]

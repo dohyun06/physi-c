@@ -1,0 +1,2 @@
+tests/parser/unit_suffix_index.phc:4:10: error[SYN002]: expected ']' but found 'm'
+[exit 2]
