@@ -39,7 +39,8 @@ class UnitOne(Node):
 class UnitPow(Node):
     base: Node
     exp: int
-    exp_text: str = field(default="", repr=False, compare=False)   # as written, for UNIT007 (exp may be clamped)
+    # (text, line, col, length) of the exponent as written, sign included, for UNIT007 (exp itself may be clamped)
+    exp_src: tuple = field(repr=False, compare=False)
 
 
 @dataclass

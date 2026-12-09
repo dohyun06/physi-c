@@ -1,0 +1,4 @@
+tests/semantic/unit_pow_next_line.phc:5:9: error[UNIT007]: unit exponent must be at most 9, found '10'
+   5 |         10] a = 1.0;
+     |         ^^
+[exit 2]

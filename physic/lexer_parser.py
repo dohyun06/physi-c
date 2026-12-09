@@ -163,7 +163,10 @@ class ToAST(Transformer):
     def unit_pow(self, meta, c):
         base, minus, exp = c
         n = _to_int(exp)   # range checked by eval_unit
-        return A.UnitPow(base, -n if minus else n, exp_text=str(exp), **_span(meta))
+        start = minus if minus is not None and minus.line == exp.line else exp
+        text = ("-" if minus is not None else "") + str(exp)
+        length = exp.end_column - start.column   # same line by construction of start
+        return A.UnitPow(base, -n if minus else n, exp_src=(text, start.line, start.column, length), **_span(meta))
 
     def unit_bin(self, meta, c):
         left, op, right = c

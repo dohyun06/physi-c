@@ -127,9 +127,9 @@ def eval_unit(node):
     if isinstance(node, A.UnitPow):
         if abs(node.exp) > MAX_UNIT_POW:
             # km^99999 would make an astronomically large exact scale
-            found = node.exp_text or abs(node.exp)
-            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{found}'",
-                               node.line, node.col, max(node.end_col - node.col, 1))
+            text, line, col, length = node.exp_src
+            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{text}'",
+                               line, col, length)
         return _bounded(eval_unit(node.base) ** node.exp, node)
     if isinstance(node, A.UnitBin):
         left, right = eval_unit(node.left), eval_unit(node.right)

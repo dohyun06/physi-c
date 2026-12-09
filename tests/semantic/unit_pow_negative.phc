@@ -1,0 +1,6 @@
+// args: --context
+// UNIT007 points at the exponent as written, sign included
+int main() {
+    [km^-10] a = 1.0;
+    return 0;
+}

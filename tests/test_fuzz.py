@@ -100,7 +100,7 @@ REGRESSIONS = {
     "int_leading_zeros": ("int a = " + "0" * 5000 + "1; print(a);", None),
     "dec_leading_zeros": ("[m] a = " + "0" * 5000 + "1.5; print(a);", None),
     "unit_exponent": ("[km^9999] a = 1.0;",
-                      "fuzz.phc:2:6: error[UNIT007]: unit exponent must be at most 9, found '9999'"),
+                      "fuzz.phc:2:9: error[UNIT007]: unit exponent must be at most 9, found '9999'"),
     "nested_unit_pow": ("[((((km)^9)^9)^9)^9] a = 1.0;", "fuzz.phc:2:7: error[UNIT006]: unit scale is too large"),
     "array_size": ("[m] xs[99999999999999]; xs[0] = 1.0;",
                    "fuzz.phc:2:5: error[SEM006]: array size must be between 1 and 100000"),
