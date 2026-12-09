@@ -16,8 +16,9 @@ from . import checker
 MAX_DISTANCE = 2
 MAX_SHOWN = 8
 MAX_ROUNDS = 20
-# errors about a literal's own value: no spelling of a name or unit can cause or fix them
-VALUE_ERRORS = {"SEM013", "SEM014", "SEM015", "UNIT007"}
+# a too-large unit exponent leaves no type to test a unit candidate against, so it is not the candidate's fault
+# (literal range errors SEM013-015 are skipped altogether in a trial run, see checker.Checker)
+VALUE_ERRORS = {"UNIT007"}
 
 
 class Stop(Exception):
@@ -115,10 +116,10 @@ def _trial(pristine, fixes, error):
     """Check the AST with `fixes` applied. Returns None if it fits, else the reason it does not.
 
     It fits when checking succeeds or the first error is outside the statement that had the typo
-    (a later, unrelated error), is itself another typo, or is about a literal's own value (VALUE_ERRORS):
-    this candidate cannot be blamed for any of those."""
+    (a later, unrelated error), is itself another typo, or is UNIT007 (VALUE_ERRORS): this candidate cannot be
+    blamed for any of those. Literal range errors are skipped in the trial, so the candidate's type errors show."""
     try:
-        checker.check(apply_fixes(pristine, fixes))
+        checker.check(apply_fixes(pristine, fixes), trial=True)
         return None
     except CompileError as e:
         if getattr(e, "typo", None) is not None or e.code in VALUE_ERRORS or not _same_stmt(e, error):

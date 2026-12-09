@@ -1,0 +1,7 @@
+// a typo next to an out-of-range literal: candidates that do not fit the statement must still show as mismatches
+int main() {
+    int a = 1;
+    [s] t = 1.0;
+    [m] d = b + 99999999999999999999.0;
+    return 0;
+}

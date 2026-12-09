@@ -47,7 +47,10 @@ def _err(code, msg, node):
 
 
 class Checker:
-    def __init__(self):
+    def __init__(self, trial=False):
+        # trial: the typo fixer is testing a candidate; a literal's range error cannot be the candidate's fault
+        # and would stop the check before the candidate's own type errors in the same statement, so skip it
+        self.trial = trial
         self.symbols = SymbolTable()
         self.warnings = []
         self.current = None   # statement (or if/while condition) being checked, for the typo fixer
@@ -176,14 +179,14 @@ class Checker:
         return e
 
     def expr_IntLit(self, e):
-        if e.value > INT64_MAX:
+        if e.value > INT64_MAX and not self.trial:
             raise _err("SEM013", "integer literal does not fit in 64 bits", e)
         e.ty = INT
 
     def expr_DecLit(self, e):
-        if e.coef > INT64_MAX:
+        if e.coef > INT64_MAX and not self.trial:
             raise _err("SEM014", "decimal literal has too many digits (coefficient must fit in 64 bits)", e)
-        if abs(e.exp) > MAX_EXP:
+        if abs(e.exp) > MAX_EXP and not self.trial:
             raise _err("SEM015", f"decimal literal exponent is out of range (at most {MAX_EXP} in magnitude)", e)
         e.ty = NUMBER
 
@@ -257,7 +260,7 @@ class Checker:
         return lq * rq if op == "*" else lq / rq
 
 
-def check(program):
+def check(program, trial=False):
     """Annotate the AST in place. Returns (program, warnings)."""
-    c = Checker()
+    c = Checker(trial)
     return c.check_program(program), c.warnings

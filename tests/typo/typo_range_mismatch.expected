@@ -1,0 +1,5 @@
+tests/typo/typo_range_mismatch.phc:5:13: error[SEM003]: 'b' is not declared
+Did you mean:
+  [1] a : int  (mismatch: cannot assign 1 to m)
+  [2] t : s    (mismatch: cannot assign s to m)
+[exit 2]
