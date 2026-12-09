@@ -1,3 +1,3 @@
 tests/parser/unit_suffix_later_lex_error.phc:2:15: error[SYN002]: expected ';' but found 'km'
-hint: units belong to the type: [km] d = 2;
+hint: drop the unit (then 2 is in the unit of 'd'), or convert: [km] c = 2; [m] d = c;
 [exit 2]

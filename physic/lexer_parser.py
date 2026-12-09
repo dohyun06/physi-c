@@ -113,6 +113,18 @@ def _unit_hint(tok, source):
         return other
     name, kind = before(2), before(3)
     if name is not None and name.type == "NAME" and kind is not None and kind.type in ("RSQB", "INT", "AUTO"):
+        if kind.type == "RSQB":
+            # `[km] d = 2 m;`: the written type is kept, the number is converted into it
+            b, depth = i - 3, 0
+            while b >= 0:
+                depth += (toks[b].type == "RSQB") - (toks[b].type == "LSQB")
+                if depth == 0:
+                    break
+                b -= 1
+            declared = source[toks[b].start_pos:kind.end_pos] if b >= 0 else f"[{text}]"
+            if "".join(declared.split()) != f"[{text}]":
+                return (f"drop the unit (then {n} is in the unit of '{name}'), "
+                        f"or convert: [{text}] c = {n}; {declared} {name} = c;")
         return f"units belong to the type: [{text}] {name} = {n};"
     target = _target_start(toks, i - 1)
     if target is None:
