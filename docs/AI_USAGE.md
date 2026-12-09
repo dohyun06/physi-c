@@ -42,5 +42,5 @@ AI가 쓴 인터프리터가 **같은 규칙으로 같이 틀려서** 둘을 비
 - **`physic/semantic/symbols.py`** (47줄): 이름이 선언됐는지 확인하는 심볼 테이블. 블록마다 dict 하나를 스택에 쌓고
   (`push`/`pop`), `declare`는 같은 스코프의 중복을 `SEM002`로 막고, `lookup`은 안쪽 스코프부터 바깥으로 찾는다(가림).
   못 찾으면 `checker.py`의 `_lookup`이 `SEM003 'b' is not declared`를 낸다. `visible`은 오타 후보를 모은다.
-- **`physic/decimal_lit.py`** (42줄): `9.80` 같은 리터럴을 float 없이 정확한 `(coef, exp)` = (980, -2)와 유효숫자 3으로
+- **`physic/decimal_lit.py`** (37줄): `9.80` 같은 리터럴을 float 없이 정확한 `(coef, exp)` = (980, -2)와 유효숫자 3으로
   바꾼다. 쓴 자릿수를 전부 보존해야 유효숫자가 맞고, 64비트 계수와 지수 범위(±999)를 넘는지는 의미 분석이 검사한다(`SEM014`/`SEM015`).
