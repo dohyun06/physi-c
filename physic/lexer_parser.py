@@ -102,9 +102,6 @@ def parse(source):
         raise
 
 
-MAX_UNIT_POW = 9
-
-
 def _to_int(digits):
     """Digit string -> int; anything over 19 significant digits becomes 2**64 (already out of every range),
     so int() never sees a huge string (Python's int_max_str_digits) and leading zeros cannot sneak past."""
@@ -165,11 +162,7 @@ class ToAST(Transformer):
 
     def unit_pow(self, meta, c):
         base, minus, exp = c
-        n = _to_int(exp)
-        if n > MAX_UNIT_POW:
-            # km^99999 would make an astronomically large exact scale
-            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{exp}'",
-                               exp.line, exp.column, len(exp))
+        n = _to_int(exp)   # range checked by eval_unit
         return A.UnitPow(base, -n if minus else n, **_span(meta))
 
     def unit_bin(self, meta, c):

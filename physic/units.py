@@ -125,6 +125,10 @@ def eval_unit(node):
             raise e
         return QuantityType.from_symbol(*parts)
     if isinstance(node, A.UnitPow):
+        if abs(node.exp) > MAX_UNIT_POW:
+            # km^99999 would make an astronomically large exact scale
+            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{abs(node.exp)}'",
+                               node.line, node.col, max(node.end_col - node.col, 1))
         return _bounded(eval_unit(node.base) ** node.exp, node)
     if isinstance(node, A.UnitBin):
         left, right = eval_unit(node.left), eval_unit(node.right)
@@ -132,6 +136,7 @@ def eval_unit(node):
     raise TypeError(node)
 
 
+MAX_UNIT_POW = 9
 MAX_SCALE_BITS = 1024   # far past any int64 conversion factor; nested powers like ((km^9)^9)^9 explode otherwise
 
 

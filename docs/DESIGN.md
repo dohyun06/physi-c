@@ -568,7 +568,7 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
 | `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `SEM015 decimal literal exponent is out of range`(의미 분석) |
 | 지수가 5000자리 | `int()` 자릿수 제한 `ValueError` | 지수 숫자열이 길면 `int()` 전에 범위 밖으로 판정 |
 | 앞에 0이 5000개인 int/decimal 리터럴 | `int()` 자릿수 제한 `ValueError` | 앞의 0을 떼고 변환(`_to_int`) |
-| `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UnitError: unit exponent must be at most 9` |
+| `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UNIT007 unit exponent must be at most 9`(의미 분석의 단위 계산 `eval_unit`, `UNIT006`과 같은 곳) |
 | `[((((km)^9)^9)^9)^9]` (Codex 리뷰) | 지수 검사는 통과하지만 배율이 10^19683이 되어 `ValueError` | 단위 계산의 매 단계에서 배율 분자·분모를 1024비트 이하로 제한, `UnitError: unit scale is too large` |
 | `[m] xs[99999999999999]` | 코드 생성이 원소마다 채우기 명령을 만들다 멈춤, 큰 int 배열은 잘못된 asm | 배열 크기 1~100000(스택 프레임 8 MB 안), `TypeError: array size must be between 1 and 100000` |
 | 단항 `-` 5000개, 중첩 `if` 3000개 | `RecursionError` | `Error: program is nested too deeply` |
