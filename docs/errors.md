@@ -6,7 +6,7 @@
 FILE:LINE:COL: error[CODE]: message      위치가 있는 에러
 FILE: error[CODE]: message               위치가 없는 프로그램 에러 (SYN004, SYN005, SEM012)
 physic: error[DRV00x]: message           드라이버 에러 (파일, 옵션, 툴체인)
-FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
+FILE:LINE:COL: warning[SF001]: message   경고 (SF001, SEM016. 컴파일은 계속된다)
 ```
 
 종료 코드: 성공 0, 에러 2(아래 표의 모든 error, 명령줄 사용법 오류 포함), 컴파일러 내부 버그 1(`internal compiler error: ...`).
@@ -48,6 +48,7 @@ FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
 | SEM013 | 의미 | `integer literal does not fit in 64 bits` | `int a = 9223372036854775808;` |
 | SEM014 | 의미 | `decimal literal has too many digits (coefficient must fit in 64 bits)` | `[m] x = 12345678901234567890.0;` |
 | SEM015 | 의미 | `decimal literal exponent is out of range (at most 999 in magnitude)` | `print(1.0e2000);` |
+| SEM016 | 의미 (경고) | `'X' may be used before it is assigned a value` | `int a; print(a);` |
 | SF001 | 유효숫자 (경고) | `ambiguous significant figures in 'N'; write 'N.' or '...' to state them` | `[m] h = 100;` |
 | DRV001 | 드라이버 | `cannot read 'P': R` (없는 파일, 디렉터리, UTF-8 아님, 권한) | 없는 파일 이름 |
 | DRV002 | 드라이버 | `--precision must be between 1 and 18, got N` | `--precision=0` |

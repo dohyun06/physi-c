@@ -14,8 +14,12 @@ class TypoSite:
     candidates: Optional[dict] = None   # kind "name": visible names -> Symbol
 
 
+WARNINGS = {"SEM016"}   # warnings outside the SF family: compilation goes on
+
+
 class CompileError(Exception):
-    """code is LEX/SYN/UNIT/SEM/DRV + 3 digits; SF codes are warnings. Every code is listed in docs/errors.md."""
+    """code is LEX/SYN/UNIT/SEM/DRV + 3 digits; SF codes and WARNINGS are warnings.
+    Every code is listed in docs/errors.md."""
 
     def __init__(self, code, message, line=0, col=0, length=1):
         super().__init__(message)
@@ -27,7 +31,7 @@ class CompileError(Exception):
 
     def format(self, filename, source=None):
         """One line `FILE:LINE:COL: error[CODE]: message`; with source (--context) also the line and a ^^^ marker."""
-        severity = "warning" if self.code.startswith("SF") else "error"
+        severity = "warning" if self.code.startswith("SF") or self.code in WARNINGS else "error"
         where = "physic" if self.code.startswith("DRV") else filename
         if self.line:
             where += f":{self.line}:{self.col}"

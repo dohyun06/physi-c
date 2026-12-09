@@ -42,6 +42,25 @@ def _literal_only(e):
     return e.ty is NUMBER or _is_int_literal(e)
 
 
+class _All:
+    """After `return` nothing below runs, so there every variable counts as assigned."""
+
+    def __contains__(self, _):
+        return True
+
+
+ALL = _All()
+
+
+def _meet(a, b):
+    """Variables assigned on both of two paths that join."""
+    if a is ALL:
+        return b
+    if b is ALL:
+        return a
+    return a & b
+
+
 def _err(code, msg, node):
     return CompileError(code, msg, node.line, node.col, max(node.end_col - node.col, 1))
 
@@ -54,6 +73,7 @@ class Checker:
         self.symbols = SymbolTable()
         self.warnings = []
         self.current = None   # statement (or if/while condition) being checked, for the typo fixer
+        self.assigned = set()   # scalar symbols certainly holding a value here (definite assignment), or ALL
 
     def check_program(self, prog):
         if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
@@ -100,7 +120,10 @@ class Checker:
         elif declared is None:
             raise _err("SEM004", f"'auto {s.name}' needs an initializer to infer its type", s)
         s.ty = declared
-        self.symbols.declare(Symbol(s.name, declared, None, s))
+        sym = Symbol(s.name, declared, None, s)
+        self.symbols.declare(sym)
+        if s.init is not None:
+            self._assign(sym)
 
     def stmt_ArrayDecl(self, s):
         declared = self._decl_type(s.type)
@@ -112,19 +135,35 @@ class Checker:
         self.symbols.declare(Symbol(s.name, declared, s.size, s))
 
     def stmt_Assign(self, s):
-        target = self.expr(s.target)
-        s.target = target
-        s.value = self.coerce(self.expr(s.value), target.ty, s)
+        # a scalar target is written, not read, so it may still be unassigned here
+        sym = self._scalar(s.target) if isinstance(s.target, A.Name) else None
+        if sym is None:
+            self.expr(s.target)
+        s.value = self.coerce(self.expr(s.value), s.target.ty, s)
+        if sym is not None:
+            self._assign(sym)
 
     def stmt_If(self, s):
         s.cond = self.condition(s.cond)
+        before = self._snapshot()
         self.stmt(s.then)
+        after_then, self.assigned = self.assigned, before
         if s.else_ is not None:
             self.stmt(s.else_)
+        self.assigned = _meet(after_then, self.assigned)   # without else: just `before`
 
     def stmt_While(self, s):
         s.cond = self.condition(s.cond)
+        before = self._snapshot()
         self.stmt(s.body)
+        self.assigned = before   # the body may run zero times
+
+    def _snapshot(self):
+        return self.assigned if self.assigned is ALL else set(self.assigned)
+
+    def _assign(self, sym):
+        if self.assigned is not ALL:
+            self.assigned.add(sym)
 
     def stmt_Print(self, s):
         s.value = self.expr(s.value)
@@ -132,6 +171,7 @@ class Checker:
     def stmt_Return(self, s):
         if s.value is not None:
             s.value = self.coerce(self.expr(s.value), INT, s)
+        self.assigned = ALL
 
     def condition(self, e):
         self.current = e
@@ -198,11 +238,19 @@ class Checker:
             raise e
         return sym
 
-    def expr_Name(self, e):
+    def _scalar(self, e):
         sym = self._lookup(e)
         if sym.array_size is not None:
             raise _err("SEM008", f"'{e.id}' is an array; use '{e.id}[index]'", e)
         e.ty = sym.type
+        return sym
+
+    def expr_Name(self, e):
+        sym = self._scalar(e)
+        if sym not in self.assigned:
+            # a warning, not an error: the spec's own "[J] e; [N*m] tq; e = tq;" must compile (it reads 0)
+            self.warnings.append(_err("SEM016", f"'{e.id}' may be used before it is assigned a value", e))
+            self._assign(sym)   # report each variable once per path, not at every later read
 
     def expr_Index(self, e):
         sym = self._lookup(e.base)

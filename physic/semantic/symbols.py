@@ -6,7 +6,7 @@ from typing import Optional
 from ..errors import CompileError
 
 
-@dataclass
+@dataclass(eq=False)   # hashed by identity: a shadowing declaration is a different symbol
 class Symbol:
     name: str
     type: object                 # INT or QuantityType (element type for arrays)
