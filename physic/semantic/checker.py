@@ -27,6 +27,11 @@ class _Named:
 INT = _Named("int")
 NUMBER = _Named("number")
 MAX_ARRAY = 100000   # arrays live in the stack frame (8 MB by default) and codegen fills xs_sf element by element
+# all arrays together: past ~8 MiB the frame overflows the default stack and the program segfaults on entry;
+# 7 MiB leaves room for scalars, temps and libc. Bytes per element as codegen lays them out:
+MAX_ARRAY_BYTES = 7 * 2**20
+DEC_ELEMENT_BYTES = 16 + 8   # decimal value (coef, exp) + its xs_sf slot
+INT_ELEMENT_BYTES = 8
 
 
 def is_q(t):
@@ -74,6 +79,7 @@ class Checker:
         self.warnings = []
         self.current = None   # statement (or if/while condition) being checked, for the typo fixer
         self.assigned = set()   # scalar symbols certainly holding a value here (definite assignment), or ALL
+        self.array_bytes = 0
 
     def check_program(self, prog):
         if len(prog.funcs) != 1 or prog.funcs[0].name != "main":
@@ -131,6 +137,10 @@ class Checker:
             raise _err("SEM005", "an array cannot be declared auto", s)
         if not 1 <= s.size <= MAX_ARRAY:
             raise _err("SEM006", f"array size must be between 1 and {MAX_ARRAY}", s)
+        self.array_bytes += s.size * (INT_ELEMENT_BYTES if declared is INT else DEC_ELEMENT_BYTES)
+        if self.array_bytes > MAX_ARRAY_BYTES:
+            raise _err("SEM017", f"arrays need {self.array_bytes} bytes of stack in total, "
+                                 f"at most {MAX_ARRAY_BYTES}", s)
         s.ty = declared
         self.symbols.declare(Symbol(s.name, declared, s.size, s))
 

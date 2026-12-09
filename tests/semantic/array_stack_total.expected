@@ -1,0 +1,4 @@
+tests/semantic/array_stack_total.phc:7:5: error[SEM017]: arrays need 8000000 bytes of stack in total, at most 7340032
+   7 |     int k[100000];
+     |     ^^^^^^^^^^^^^^
+[exit 2]
