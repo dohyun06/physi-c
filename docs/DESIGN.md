@@ -35,6 +35,7 @@ source → lexer_parser (Lark: tokens → parse tree → AST) → semantic → i
 - **dangling else**: `if` 뒤 `else`는 고전적인 shift/reduce 충돌이다. Lark LALR은 shift를 택하고, 그 결과 `else`가
   가장 가까운 `if`에 붙는다(C와 같음). `tests/parser/dangling_else`가 이를 확인한다.
 - **decimal 리터럴**: `.`이나 지수가 있으면 `DEC_LIT`, 아니면 `INT_LIT`. 리터럴 텍스트를 AST에 그대로 남긴다.
+  값의 범위(int 64비트, decimal 계수 64비트와 지수 ±999)는 렉서와 파서가 아니라 의미 분석이 검사한다(`SEM013`~`SEM015`).
   유효숫자는 "어떻게 썼는가"(`100.0` vs `100`)로 결정되므로 float로 바꾸면 정보가 사라진다.
 
 ## 3. AST (M1, `physic/ast_nodes.py`)
@@ -564,7 +565,7 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
 
 | 입력 | 원래 결과 | 수정 |
 |---|---|---|
-| `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `LexError: decimal literal exponent is out of range` |
+| `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `SEM015 decimal literal exponent is out of range`(의미 분석) |
 | 지수가 5000자리 | `int()` 자릿수 제한 `ValueError` | 지수 숫자열이 길면 `int()` 전에 범위 밖으로 판정 |
 | 앞에 0이 5000개인 int/decimal 리터럴 | `int()` 자릿수 제한 `ValueError` | 앞의 0을 떼고 변환(`_to_int`) |
 | `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UnitError: unit exponent must be at most 9` |

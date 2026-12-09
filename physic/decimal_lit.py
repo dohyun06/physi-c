@@ -4,30 +4,25 @@ Significant figures depend on how a number was written (100.0 vs 100), so they a
 from the source text, never from a float.
 """
 
-from .errors import CompileError
-
 INT64_MAX = 2**63 - 1
 MAX_EXP = 999   # |exponent| of a literal; far beyond physics, and keeps Python's Decimal (the oracle) in range
 
 
-def parse_decimal(text, line=0, col=0):
-    """'9.80' -> (980, -2, 3): value = coef * 10**exp, sigfigs = significant digit count."""
+def parse_decimal(text):
+    """'9.80' -> (980, -2, 3): value = coef * 10**exp, sigfigs = significant digit count.
+    Never raises: an out-of-range coef or exp is left for the checker to reject (it holds the node's position)."""
     mant, _, e = text.lower().partition("e")
     whole, _, frac = mant.partition(".")
     # Keep ALL written digits (trailing zeros too), so the last written digit sits at 10**exp:
     # 9.80 -> digits '980', two digits after the point -> exp = -2.
     digits = whole + frac
-    # length check first: int() refuses huge digit strings (Python's int_max_str_digits)
-    if len(digits.lstrip("0")) > 19 or int(digits.lstrip("0") or "0") > INT64_MAX:
-        raise CompileError("LEX004", "decimal literal has too many digits (coefficient must fit in 64 bits)",
-                           line, col, len(text))
-    coef = int(digits.lstrip("0") or "0")   # lstrip: 5000 leading zeros would still trip int()
+    # over 19 significant digits is already past INT64_MAX, and int() refuses huge digit strings
+    # (Python's int_max_str_digits); lstrip: 5000 leading zeros would still trip int()
+    kept = digits.lstrip("0")
+    coef = int(kept or "0") if len(kept) <= 19 else 2**64
     e_digits = e.lstrip("+-").lstrip("0")
     e_val = int(e_digits or "0") if len(e_digits) <= 6 else 10**7   # a 5000-digit exponent must not reach int()
     exp = (-e_val if e.startswith("-") else e_val) - len(frac)
-    if abs(exp) > MAX_EXP:
-        raise CompileError("LEX005", f"decimal literal exponent is out of range (at most {MAX_EXP} in magnitude)",
-                           line, col, len(text))
     # Leading zeros only place the point (0.050 -> '50'); every other written digit counts.
     # Zero itself ('0.0') has 1 significant figure by convention.
     sigfigs = len(digits.lstrip("0")) or 1

@@ -8,6 +8,7 @@ Types:
 """
 
 from .. import ast_nodes as A
+from ..decimal_lit import INT64_MAX, MAX_EXP
 from ..errors import CompileError, TypoSite
 from ..units import DIMENSIONLESS, QuantityType, eval_unit
 from .symbols import Symbol, SymbolTable
@@ -175,9 +176,15 @@ class Checker:
         return e
 
     def expr_IntLit(self, e):
+        if e.value > INT64_MAX:
+            raise _err("SEM013", "integer literal does not fit in 64 bits", e)
         e.ty = INT
 
     def expr_DecLit(self, e):
+        if e.coef > INT64_MAX:
+            raise _err("SEM014", "decimal literal has too many digits (coefficient must fit in 64 bits)", e)
+        if abs(e.exp) > MAX_EXP:
+            raise _err("SEM015", f"decimal literal exponent is out of range (at most {MAX_EXP} in magnitude)", e)
         e.ty = NUMBER
 
     def _lookup(self, name_node):

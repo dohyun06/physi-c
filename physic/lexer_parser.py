@@ -11,8 +11,6 @@ from . import ast_nodes as A
 from .decimal_lit import parse_decimal
 from .errors import CompileError
 
-INT64_MAX = 2**63 - 1
-
 _parser = Lark(
     (Path(__file__).parent / "grammar" / "physic.lark").read_text(encoding="utf-8"),
     parser="lalr",
@@ -211,11 +209,8 @@ class ToAST(Transformer):
         return A.Name(str(c[0]), **_span(c[0]))
 
     def int_lit(self, meta, c):
-        tok = c[0]
-        if _to_int(tok) > INT64_MAX:
-            raise CompileError("LEX003", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
-        return A.IntLit(_to_int(tok), **_span(tok))
+        return A.IntLit(_to_int(c[0]), **_span(c[0]))   # range checked by the checker
 
     def dec_lit(self, meta, c):
         tok = c[0]
-        return A.DecLit(str(tok), *parse_decimal(str(tok), tok.line, tok.column), **_span(tok))
+        return A.DecLit(str(tok), *parse_decimal(str(tok)), **_span(tok))

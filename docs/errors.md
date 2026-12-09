@@ -20,9 +20,6 @@ FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
 |---|---|---|---|
 | LEX001 | 어휘 | `unexpected character 'C'` | `[m] d = 100.0$;` |
 | LEX002 | 어휘 | `unterminated /* comment` | `print(1); /* never closed` |
-| LEX003 | 어휘 | `integer literal does not fit in 64 bits` | `int a = 9223372036854775808;` |
-| LEX004 | 어휘 | `decimal literal has too many digits (coefficient must fit in 64 bits)` | `[m] x = 12345678901234567890.0;` |
-| LEX005 | 어휘 | `decimal literal exponent is out of range (at most 999 in magnitude)` | `print(1.0e2000);` |
 | SYN001 | 구문 | `unexpected end of input` | 전체 프로그램 `int main() { print(1);` |
 | SYN002 | 구문 | `expected X but found 'T'` | `[m/s^2 g = 9.81;` |
 | SYN003 | 구문 | `only '1' may appear as a number in a unit, found 'N'` | `[2/s] x;` |
@@ -48,6 +45,9 @@ FILE:LINE:COL: warning[SF001]: message   경고 (컴파일은 계속된다)
 | SEM010 | 의미 | `array index must be int, not T` | `int xs[3]; print(xs[1.0]);` |
 | SEM011 | 의미 | `cannot assign T to int` | `int i = 1.5;` |
 | SEM012 | 의미 (오타) | `gave up after 20 typo fixes` | `--auto-fix`, 오타 `velocty` 21개 |
+| SEM013 | 의미 | `integer literal does not fit in 64 bits` | `int a = 9223372036854775808;` |
+| SEM014 | 의미 | `decimal literal has too many digits (coefficient must fit in 64 bits)` | `[m] x = 12345678901234567890.0;` |
+| SEM015 | 의미 | `decimal literal exponent is out of range (at most 999 in magnitude)` | `print(1.0e2000);` |
 | SF001 | 유효숫자 (경고) | `ambiguous significant figures in 'N'; write 'N.' or '...' to state them` | `[m] h = 100;` |
 | DRV001 | 드라이버 | `cannot read 'P': R` (없는 파일, 디렉터리, UTF-8 아님, 권한) | 없는 파일 이름 |
 | DRV002 | 드라이버 | `--precision must be between 1 and 18, got N` | `--precision=0` |

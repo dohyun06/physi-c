@@ -1,7 +1,6 @@
 import pytest
 
 from physic.decimal_lit import int_literal_sigfigs, parse_decimal
-from physic.errors import CompileError
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -29,14 +28,9 @@ def test_int_literal_sigfigs(value, expected):
     assert int_literal_sigfigs(value) == expected
 
 
-def test_coefficient_must_fit_int64():
+def test_out_of_range_is_left_to_the_checker():
+    # parse_decimal never raises; the checker turns these into SEM014/SEM015 at the literal's position
     assert parse_decimal("9223372036854775807.")[0] == 2**63 - 1
-    with pytest.raises(CompileError) as e:
-        parse_decimal("9223372036854775808.", 3, 5)
-    assert (e.value.code, e.value.line, e.value.col) == ("LEX004", 3, 5)
-
-
-def test_huge_literal_is_a_lex_error_not_a_crash():
-    # int() refuses digit strings longer than Python's int_max_str_digits (4300)
-    with pytest.raises(CompileError, match="too many digits"):
-        parse_decimal("9" * 5000 + ".0")
+    assert parse_decimal("9223372036854775808.")[0] > 2**63 - 1
+    assert parse_decimal("9" * 5000 + ".0")[0] > 2**63 - 1   # int() refuses digit strings over int_max_str_digits
+    assert abs(parse_decimal("1.0e" + "9" * 5000)[1]) > 999
