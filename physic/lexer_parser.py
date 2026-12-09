@@ -107,8 +107,8 @@ def _unit_hint(tok, source):
     if i >= 1 and toks[i - 1].type == "MINUS" and (i < 2 or toks[i - 2].type not in _OPERAND_END):
         n, i = "-" + n, i - 1
     before = lambda d: toks[i - d] if i - d >= 0 else None   # noqa: E731
-    # a bare number means the OTHER side's unit, so `d = 2 km` with [m] d would silently mean 2 m: offer both ways
-    other = f"drop the unit (then {n} is in the unit of the other operand), or declare it: [{text}] c = {n};"
+    # what a bare number means depends on the operator (`+` takes the other side's unit, `*` none), so say neither
+    other = f"drop the unit, or declare the value first: [{text}] c = {n};"
     if before(1) is None or before(1).type != "EQUAL":
         return other
     name, kind = before(2), before(3)

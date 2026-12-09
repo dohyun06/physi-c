@@ -1,3 +1,3 @@
 tests/parser/unit_suffix_binary_minus.phc:3:19: error[SYN002]: expected ';' but found 'm'
-hint: drop the unit (then 2 is in the unit of the other operand), or declare it: [m] c = 2;
+hint: drop the unit, or declare the value first: [m] c = 2;
 [exit 2]
