@@ -27,7 +27,7 @@ Python + Lark로 썼고 x86-64 어셈블리(AT&T, System V ABI)를 낸다. decim
 | 종료 코드 | 뜻 |
 |---|---|
 | 0 | 성공, 결과는 stdout |
-| 2 | 잘못된 프로그램(어휘·구문·단위·의미 에러, 빈 파일, UTF-8 아닌 파일, 없는 파일)이나 잘못된 사용법. stderr에 에러 한 줄 |
+| 2 | 잘못된 프로그램(어휘·구문·단위·의미 에러, 빈 파일, UTF-8 아닌 파일, 없는 파일)이나 잘못된 사용법. stderr에 에러 한 줄. 단 코드가 없는 파일(빈 파일, 공백·주석만)은 `--phase lex`에서 토큰 없이 0이고 `parse`부터 `SYN004`로 2 |
 | 1 | 컴파일러 자체 버그. `internal compiler error: ...` 한 줄 (traceback 없음) |
 
 `--phase run`은 빌드한 프로그램의 종료 코드를 그대로 돌려준다(런타임 에러 `runtime error: decimal division by zero`는 1).
