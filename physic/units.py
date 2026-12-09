@@ -125,12 +125,13 @@ def eval_unit(node):
             raise e
         return QuantityType.from_symbol(*parts)
     if isinstance(node, A.UnitPow):
+        base = eval_unit(node.base)   # first, so errors come in source order: [(m^10)^11] reports the 10
         if abs(node.exp) > MAX_UNIT_POW:
             # km^99999 would make an astronomically large exact scale
             text, line, col, length = node.exp_src
             raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{text}'",
                                line, col, length)
-        return _bounded(eval_unit(node.base) ** node.exp, node)
+        return _bounded(base ** node.exp, node)
     if isinstance(node, A.UnitBin):
         left, right = eval_unit(node.left), eval_unit(node.right)
         return _bounded(left * right if node.op == "*" else left / right, node)
