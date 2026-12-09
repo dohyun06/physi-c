@@ -65,6 +65,9 @@ def _syntax_error(e, source):
     return err
 
 
+_OPERAND_END = ("NAME", "INT_LIT", "DEC_LIT", "RPAR", "RSQB")   # a '-' right after one of these is binary
+
+
 def _unit_hint(tok, source):
     """`100m` / `100 m^2`: a unit written after a number. Returns a hint line, or None for any other error."""
     if tok.type != "NAME" or not split_symbol(str(tok)):
@@ -100,6 +103,9 @@ def _unit_hint(tok, source):
     while j + 1 < len(toks) and str(toks[j]) in "*/" and toks[j + 1].type == "NAME" and split_symbol(str(toks[j + 1])):
         j, text = power(j + 2, text + str(toks[j]) + str(toks[j + 1]))
     n, i = str(toks[k - 1]), k - 1
+    # a unary minus belongs to the number (`[m] d = -2 m;`); after an operand it is a binary minus (`a - 2 m`)
+    if i >= 1 and toks[i - 1].type == "MINUS" and (i < 2 or toks[i - 2].type not in _OPERAND_END):
+        n, i = "-" + n, i - 1
     before = lambda d: toks[i - d] if i - d >= 0 else None   # noqa: E731
     # a bare number means the OTHER side's unit, so `d = 2 km` with [m] d would silently mean 2 m: offer both ways
     other = f"drop the unit (then {n} is in the unit of the other operand), or declare it: [{text}] c = {n};"
