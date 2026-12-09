@@ -1,7 +1,7 @@
 func main
   dec a, b
   a = 72.0
-  t1 = a * 5
+  t1 = a * 5 (wide)
   t2 = t1 / 18
   b = t2
   print b "m/s"

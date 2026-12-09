@@ -42,7 +42,8 @@ def evaluate(ins, ctx):
         if isinstance(ins, T.Copy):
             return ins.src
         if isinstance(ins, T.Bin):
-            return const(interp.arith(ctx, ins.op, *vals, ins.kind), ins.kind)
+            c = Context(prec=T.WIDE_PRECISION, rounding=ROUND_HALF_EVEN) if ins.wide else ctx
+            return const(interp.arith(c, ins.op, *vals, ins.kind), ins.kind)
         if isinstance(ins, T.Neg):
             return const(interp.negate(ctx, vals[0], ins.kind), ins.kind)
         if isinstance(ins, T.IntToDec):

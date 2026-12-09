@@ -7,7 +7,7 @@ func main
   g = 9.81
   t1 = d / t
   v = t1
-  t2 = trip * 1000
+  t2 = trip * 1000 (wide)
   t3 = d + t2
   total = t3
   i = 0

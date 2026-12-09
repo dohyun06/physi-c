@@ -138,7 +138,11 @@ class Codegen:
 
     def ins_Bin(self, ins):
         if ins.kind == "dec":
+            if ins.wide:
+                self.emit(f"movq ${T.WIDE_PRECISION}, phc_precision(%rip)")
             self.call_dec(DEC_FUNCS[ins.op], ins.a, ins.b)
+            if ins.wide:
+                self.emit(f"movq ${self.precision}, phc_precision(%rip)")
             self.store_dec(ins.dst)
             return
         self.load_int(ins.a, "%rax")

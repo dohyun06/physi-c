@@ -169,7 +169,7 @@ int main() {
 | `tokens` | `2:5 LSQB '['` / `2:6 NAME 'km'` / `2:17 DEC_LIT '2.5'` ... |
 | `ast` | `VarDecl name='trip'` → `QuantityTypeSpec` → `UnitSym symbol='km'`, `DecLit text='2.5' coef=25 exp=-1` |
 | `typed-ast` | `VarDecl name='d' : QuantityType(dimension=(1,0,0,0,0,0,0), scale=1, display='m')`, `Convert factor=1000 : m sf=trip_sf` |
-| `tac` | `t1 = trip * 1000` / `d = t1` / `d_sf = trip_sf` / `print d sf=d_sf "m"` |
+| `tac` | `t1 = trip * 1000 (wide)` / `d = t1` / `d_sf = trip_sf` / `print d sf=d_sf "m"` |
 | `opt-tac` | `print 2500.0 sf=2 "m"` / `return 0` |
 | `asm` | `movq $25000, %rdi` / `movq $-1, %rsi` / `movq $2, %rdx` / `call phc_print_dec_sf` |
 
@@ -239,7 +239,7 @@ e2e 테스트(`tests/e2e/`, `test_spec_cases.py`의 `test_e2e`)는 Linux gcc나 
 | Semantic | `[m] h = 100;` | `warning[SF001]: ambiguous significant figures` | `test_semantic_ambiguous_sigfigs_warning` (`tests/semantic/ambiguous_int`) |
 | Typo | `[m] dist = velocty * t;` | 1순위 후보 `velocity` | `test_typo_velocity_first_candidate` (`tests/typo/velocty_no_interactive`) |
 | Typo | `[mx] z = 1.0;` | `error[UNIT005]: unknown unit 'mx'`, 후보 `m` 등 | `test_typo_unknown_unit_candidates` (`tests/typo/unknown_unit_mx`) |
-| TAC | `total = d + trip` | `t2 = trip * 1000`, `t3 = d + t2` | `test_tac_unit_conversion` (`tests/tac/example_on`) |
+| TAC | `total = d + trip` | `t2 = trip * 1000 (wide)`, `t3 = d + t2` | `test_tac_unit_conversion` (`tests/tac/example_on`) |
 | Opt | 명세 예제 | v, total 상수 폴딩, `_sf` 코드 제거 | `test_opt_example_folded` (`tests/opt/example_on`) |
 | E2E | 명세 예제 | `10.2 m/s` / `2.6e3 m` (off: `10.204081632653 m/s` / `2600.0 m`) | `test_e2e[example_on]`, `test_e2e[example_off]` |
 | 까다로운 경우 | `[km/h] a = 72.0; [m/s] b = a;` | 자동 변환, `20.0 m/s` | `test_e2e[kmh_to_ms]` |

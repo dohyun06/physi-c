@@ -1,0 +1,13 @@
+// args: --precision=1 --sigfigs=off
+// a unit conversion rounds once, and a comparison never rounds the converted side
+int main() {
+    [km/h] v = 3.0;
+    [m/s] w = v;
+    print(w);
+    [km/h] a = 71.0;
+    [m/s] b = 20.0;
+    print(a < b);
+    print(b > a);
+    print(a == b);
+    return 0;
+}
