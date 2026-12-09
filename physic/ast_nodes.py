@@ -39,6 +39,7 @@ class UnitOne(Node):
 class UnitPow(Node):
     base: Node
     exp: int
+    exp_text: str = field(default="", repr=False, compare=False)   # as written, for UNIT007 (exp may be clamped)
 
 
 @dataclass

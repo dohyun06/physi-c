@@ -1,0 +1,6 @@
+// args: --auto-fix
+// a unit typo and a too-large unit exponent in one type: the typo is fixed, then UNIT007 shows the exponent as written
+int main() {
+    [kmm * km^99999999999999999999] a = 1.0;
+    return 0;
+}

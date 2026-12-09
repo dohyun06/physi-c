@@ -163,7 +163,7 @@ class ToAST(Transformer):
     def unit_pow(self, meta, c):
         base, minus, exp = c
         n = _to_int(exp)   # range checked by eval_unit
-        return A.UnitPow(base, -n if minus else n, **_span(meta))
+        return A.UnitPow(base, -n if minus else n, exp_text=str(exp), **_span(meta))
 
     def unit_bin(self, meta, c):
         left, op, right = c

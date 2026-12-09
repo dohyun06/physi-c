@@ -1,0 +1,3 @@
+auto-fix: 'kmm' -> 'km' (line 4, col 6)
+tests/typo/unit_typo_then_unit_pow.phc:4:12: error[UNIT007]: unit exponent must be at most 9, found '99999999999999999999'
+[exit 2]
