@@ -17,6 +17,7 @@ from ..semantic.sigfigs import EXACT, AddRule, Const, Var
 from ..semantic.sigfigs import Min as SfMin
 
 SF_EXACT = 99   # above the max precision 18, so it never wins a min (DESIGN §9)
+WIDE_PRECISION = 18   # the runtime's widest precision (--precision is at most 18), for Bin.wide
 COMPARE = ("<", ">", "<=", ">=", "==", "!=")
 
 
@@ -61,9 +62,12 @@ class Bin:
     a: object
     b: object
     kind: str
+    # wide: computed at WIDE_PRECISION instead of --precision. A unit conversion p/q (q > 1) multiplies by p this
+    # way so the whole factor is rounded once, by the division by q that follows.
+    wide: bool = False
 
     def __str__(self):
-        return f"{self.dst} = {self.a} {self.op} {self.b}"
+        return f"{self.dst} = {self.a} {self.op} {self.b}" + (" (wide)" if self.wide else "")
 
 
 @dataclass
@@ -182,7 +186,7 @@ class VarInfo:
     kind: str                   # 'int' or 'dec'
     size: Optional[int] = None  # array length, None for scalars
     temp: bool = False
-    init: int = 0               # array fill value (xs_sf arrays start exact = 99)
+    init: int = 0               # starting value (sf slots of variables start exact = 99), int vars only
 
 
 @dataclass
@@ -244,7 +248,9 @@ class Lowering:
         sf = name + "_sf"
         if sf not in self.f.vars:
             info = self.f.vars[name]
-            self.f.vars[sf] = VarInfo("int", info.size, info.temp, SF_EXACT if info.size else 0)
+            # a variable whose declaration was skipped (if (0) [m] x = 1.;) still holds the exact 0,
+            # so its sf slot must start exact too, not 0; temps are always written before they are read
+            self.f.vars[sf] = VarInfo("int", info.size, info.temp, 0 if info.temp else SF_EXACT)
         return sf
 
     def declare(self, name, kind, size=None):
@@ -407,18 +413,25 @@ class Lowering:
         return t
 
     def expr_Convert(self, e):
-        # value * p/q: multiply by the numerator, then divide by the denominator, both exact
+        # value * p/q, rounded once to --precision: when q > 1 the multiply is wide and the division rounds
+        p, q = (self.factor_const(n, e) for n in (e.factor.numerator, e.factor.denominator))
         x = self.as_dec(self.expr(e.expr), e.expr)
-        for op, n in (("*", e.factor.numerator), ("/", e.factor.denominator)):
-            if n > 2**63 - 1:
-                # the runtime keeps decimal coefficients in int64 (e.g. Gm^3 -> m^3 needs 10^27)
-                raise CompileError("UNIT008", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
-                                   e.line, e.col, max(e.end_col - e.col, 1))
-            if n != 1:
-                t = self.temp("dec")
-                self.emit(Bin(t, op, x, DecConst(n, 0), "dec"))
-                x = t
+        if p.coef != 1:
+            t = self.temp("dec")
+            self.emit(Bin(t, "*", x, p, "dec", wide=q.coef != 1))
+            x = t
+        if q.coef != 1:
+            t = self.temp("dec")
+            self.emit(Bin(t, "/", x, q, "dec"))
+            x = t
         return x
+
+    def factor_const(self, n, e):
+        if n > 2**63 - 1:
+            # the runtime keeps decimal coefficients in int64 (e.g. Gm^3 -> m^3 needs 10^27)
+            raise CompileError("UNIT008", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
+                               e.line, e.col, max(e.end_col - e.col, 1))
+        return DecConst(n, 0)
 
     def expr_BinOp(self, e):
         if e.op in COMPARE:

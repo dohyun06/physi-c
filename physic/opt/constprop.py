@@ -42,7 +42,8 @@ def evaluate(ins, ctx):
         if isinstance(ins, T.Copy):
             return ins.src
         if isinstance(ins, T.Bin):
-            return const(interp.arith(ctx, ins.op, *vals, ins.kind), ins.kind)
+            c = Context(prec=T.WIDE_PRECISION, rounding=ROUND_HALF_EVEN) if ins.wide else ctx
+            return const(interp.arith(c, ins.op, *vals, ins.kind), ins.kind)
         if isinstance(ins, T.Neg):
             return const(interp.negate(ctx, vals[0], ins.kind), ins.kind)
         if isinstance(ins, T.IntToDec):
@@ -87,8 +88,8 @@ def run(func, precision):
     bs = cfg.blocks(code)
     if not bs:
         return func
-    # entry: every scalar starts at 0 (int 0, dec Decimal(0)), like the interpreter and codegen
-    entry = {n: T.DecConst(0, 0) if v.kind == "dec" else T.IntConst(0)
+    # entry: every scalar starts at its init (dec 0, int init: 0, or 99 for an sf slot), like interp and codegen
+    entry = {n: T.DecConst(0, 0) if v.kind == "dec" else T.IntConst(v.init)
              for n, v in func.vars.items() if v.size is None}
     ins_env = {0: entry}
     work = [0]

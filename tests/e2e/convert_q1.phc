@@ -1,0 +1,12 @@
+// q == 1 conversions (km -> m, h -> s) are rounded to --precision once, like any other
+int main() {
+    [km] x = 1.23456789;
+    [m] y = x;
+    print(y);
+    print(x == y);
+    print(x - y);
+    [h] t = 1.2345678901234;
+    [s] u = t;
+    print(u);
+    return 0;
+}

@@ -1,0 +1,16 @@
+// args: --precision=1 --sigfigs=off
+// a comparison converts its right side like subtraction does: a == b exactly when a - b == 0
+int main() {
+    [km/h] a = 1.0;
+    [m/s] b = a;
+    print(b == a);
+    print(b - a);
+    [km/h] c = 71.0;
+    [m/s] d = 20.0;
+    print(c < d);
+    print(d > c);
+    print(c == d);
+    print(c - d);
+    print(d - c);
+    return 0;
+}

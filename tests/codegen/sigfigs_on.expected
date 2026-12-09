@@ -9,6 +9,10 @@ main:
         xorl %eax, %eax
         movl $10, %ecx
         rep stosq
+        # fill d_sf[1] with 99
+        movq $99, -24(%rbp)
+        # fill e_sf[1] with 99
+        movq $99, -72(%rbp)
         # --precision=14
         movq $14, phc_precision(%rip)
         # d = 100.0

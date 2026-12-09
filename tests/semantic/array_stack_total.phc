@@ -1,0 +1,10 @@
+// args: --context
+// each array is within the per-array limit, but together they would overflow the 8 MiB stack
+int main() {
+    [m] a[100000];
+    [m] b[100000];
+    [m] c[100000];
+    int k[100000];
+    [m] d[100000];
+    return 0;
+}

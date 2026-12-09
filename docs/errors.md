@@ -49,6 +49,7 @@ FILE:LINE:COL: warning[SF001]: message   경고 (SF001, SEM016. 컴파일은 계
 | SEM014 | 의미 | `decimal literal has too many digits (coefficient must fit in 64 bits)` | `[m] x = 12345678901234567890.0;` |
 | SEM015 | 의미 | `decimal literal exponent is out of range (at most 999 in magnitude)` | `print(1.0e2000);` |
 | SEM016 | 의미 (경고) | `'X' may be used before it is assigned a value` | `int a; print(a);` |
+| SEM017 | 의미 | `arrays need N bytes of stack in total, at most 7340032` | `[m] a[100000]; [m] b[100000]; [m] c[100000]; [m] d[100000];` |
 | SF001 | 유효숫자 (경고) | `ambiguous significant figures in 'N'; write 'N.' or '...' to state them` | `[m] h = 100;` |
 | DRV001 | 드라이버 | `cannot read 'P': R` (없는 파일, 디렉터리, UTF-8 아님, 권한) | 없는 파일 이름 |
 | DRV002 | 드라이버 | `--precision must be between 1 and 18, got N` | `--precision=0` |

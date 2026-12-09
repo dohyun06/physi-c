@@ -75,10 +75,12 @@ def negate(ctx, a, kind):
 
 def _execute(func, precision, sigfigs, out, stats=None):
     ctx = Context(prec=precision, rounding=ROUND_HALF_EVEN)
+    wide = Context(prec=T.WIDE_PRECISION, rounding=ROUND_HALF_EVEN)
     env = {}
     for name, v in func.vars.items():
         zero = Decimal(0) if v.kind == "dec" else 0
-        env[name] = zero if v.size is None else [v.init if v.kind == "int" else zero] * v.size
+        start = v.init if v.kind == "int" else zero
+        env[name] = start if v.size is None else [start] * v.size
 
     def val(op):
         if isinstance(op, T.IntConst):
@@ -104,7 +106,7 @@ def _execute(func, precision, sigfigs, out, stats=None):
             if isinstance(ins, T.Copy):
                 env[ins.dst] = val(ins.src)
             elif isinstance(ins, T.Bin):
-                env[ins.dst] = arith(ctx, ins.op, val(ins.a), val(ins.b), ins.kind)
+                env[ins.dst] = arith(wide if ins.wide else ctx, ins.op, val(ins.a), val(ins.b), ins.kind)
             elif isinstance(ins, T.Neg):
                 env[ins.dst] = negate(ctx, val(ins.a), ins.kind)
             elif isinstance(ins, T.IntToDec):
