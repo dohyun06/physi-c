@@ -1,0 +1,3 @@
+auto-fix: 'b' -> 'a' (line 5, col 11)
+tests/typo/typo_then_int_range.phc:5:15: error[SEM013]: integer literal does not fit in 64 bits
+[exit 2]

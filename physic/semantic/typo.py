@@ -16,6 +16,8 @@ from . import checker
 MAX_DISTANCE = 2
 MAX_SHOWN = 8
 MAX_ROUNDS = 20
+# errors about a literal's own value: no spelling of a name or unit can cause or fix them
+VALUE_ERRORS = {"SEM013", "SEM014", "SEM015", "UNIT007"}
 
 
 class Stop(Exception):
@@ -113,12 +115,13 @@ def _trial(pristine, fixes, error):
     """Check the AST with `fixes` applied. Returns None if it fits, else the reason it does not.
 
     It fits when checking succeeds or the first error is outside the statement that had the typo
-    (a later, unrelated error) or is itself another typo, which this candidate cannot be blamed for."""
+    (a later, unrelated error), is itself another typo, or is about a literal's own value (VALUE_ERRORS):
+    this candidate cannot be blamed for any of those."""
     try:
         checker.check(apply_fixes(pristine, fixes))
         return None
     except CompileError as e:
-        if getattr(e, "typo", None) is not None or not _same_stmt(e, error):
+        if getattr(e, "typo", None) is not None or e.code in VALUE_ERRORS or not _same_stmt(e, error):
             return None
         return e.message
 
