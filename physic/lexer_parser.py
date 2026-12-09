@@ -11,8 +11,6 @@ from . import ast_nodes as A
 from .decimal_lit import parse_decimal
 from .errors import CompileError
 
-INT64_MAX = 2**63 - 1
-
 _parser = Lark(
     (Path(__file__).parent / "grammar" / "physic.lark").read_text(encoding="utf-8"),
     parser="lalr",
@@ -108,9 +106,6 @@ def parse(source):
         raise
 
 
-MAX_UNIT_POW = 9
-
-
 def _to_int(digits):
     """Digit string -> int; anything over 19 significant digits becomes 2**64 (already out of every range),
     so int() never sees a huge string (Python's int_max_str_digits) and leading zeros cannot sneak past."""
@@ -171,12 +166,11 @@ class ToAST(Transformer):
 
     def unit_pow(self, meta, c):
         base, minus, exp = c
-        n = _to_int(exp)
-        if n > MAX_UNIT_POW:
-            # km^99999 would make an astronomically large exact scale
-            raise CompileError("UNIT007", f"unit exponent must be at most {MAX_UNIT_POW}, found '{exp}'",
-                               exp.line, exp.column, len(exp))
-        return A.UnitPow(base, -n if minus else n, **_span(meta))
+        n = _to_int(exp)   # range checked by eval_unit
+        start = minus if minus is not None and minus.line == exp.line else exp
+        text = ("-" if minus is not None else "") + str(exp)
+        length = exp.end_column - start.column   # same line by construction of start
+        return A.UnitPow(base, -n if minus else n, exp_src=(text, start.line, start.column, length), **_span(meta))
 
     def unit_bin(self, meta, c):
         left, op, right = c
@@ -215,11 +209,8 @@ class ToAST(Transformer):
         return A.Name(str(c[0]), **_span(c[0]))
 
     def int_lit(self, meta, c):
-        tok = c[0]
-        if _to_int(tok) > INT64_MAX:
-            raise CompileError("LEX003", "integer literal does not fit in 64 bits", tok.line, tok.column, len(tok))
-        return A.IntLit(_to_int(tok), **_span(tok))
+        return A.IntLit(_to_int(c[0]), **_span(c[0]))   # range checked by the checker
 
     def dec_lit(self, meta, c):
         tok = c[0]
-        return A.DecLit(str(tok), *parse_decimal(str(tok), tok.line, tok.column), **_span(tok))
+        return A.DecLit(str(tok), *parse_decimal(str(tok)), **_span(tok))

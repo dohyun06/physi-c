@@ -95,7 +95,7 @@ def test_mutants_exit_0_or_2_through_cli():
 # Crashes found by fuzzing (and by probing the limits around them), each now a clean CompileError.
 REGRESSIONS = {
     "huge_exponent": ("print(1.5e-12 + 3.0e922337203685477580712);",
-                      "fuzz.phc:2:21: error[LEX005]: decimal literal exponent"),
+                      "fuzz.phc:2:21: error[SEM015]: decimal literal exponent"),
     "exponent_digits": ("print(1.0e" + "1" * 5000 + ");", "decimal literal exponent is out of range"),
     "int_leading_zeros": ("int a = " + "0" * 5000 + "1; print(a);", None),
     "dec_leading_zeros": ("[m] a = " + "0" * 5000 + "1.5; print(a);", None),

@@ -113,9 +113,11 @@ def _trial(pristine, fixes, error):
     """Check the AST with `fixes` applied. Returns None if it fits, else the reason it does not.
 
     It fits when checking succeeds or the first error is outside the statement that had the typo
-    (a later, unrelated error) or is itself another typo, which this candidate cannot be blamed for."""
+    (a later, unrelated error) or is itself another typo, which this candidate cannot be blamed for.
+    Literal range errors are skipped in the trial, so the candidate's own type errors show. Any other error in the
+    statement (e.g. UNIT007, which leaves no type to compare) means the fit cannot be confirmed: never auto-fixed."""
     try:
-        checker.check(apply_fixes(pristine, fixes))
+        checker.check(apply_fixes(pristine, fixes), trial=True)
         return None
     except CompileError as e:
         if getattr(e, "typo", None) is not None or not _same_stmt(e, error):

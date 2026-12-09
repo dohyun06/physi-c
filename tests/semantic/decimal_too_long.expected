@@ -1,2 +1,2 @@
-tests/semantic/decimal_too_long.phc:2:13: error[LEX004]: decimal literal has too many digits (coefficient must fit in 64 bits)
+tests/semantic/decimal_too_long.phc:2:13: error[SEM014]: decimal literal has too many digits (coefficient must fit in 64 bits)
 [exit 2]

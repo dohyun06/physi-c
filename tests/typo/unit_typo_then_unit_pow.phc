@@ -1,0 +1,7 @@
+// args: --auto-fix
+// a unit typo next to a too-large exponent: the exponent leaves no type to check a candidate against,
+// so no candidate is confirmed and --auto-fix does not guess
+int main() {
+    [kmm * km^99999999999999999999] a = 1.0;
+    return 0;
+}

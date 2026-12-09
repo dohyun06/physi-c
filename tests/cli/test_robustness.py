@@ -29,6 +29,9 @@ BAD = {
 CASES = [(n, e) for n in BAD for e in ["tokens", "ast", "typed-ast", "tac"]
          if not (e == "tokens" and n.startswith(("huge", "empty", "whitespace", "comment_only")))]
 
+# a huge number is even a valid AST literal (its range is the checker's job), so it fails from typed-ast on
+CASES.remove(("huge_number_line", "ast"))
+
 
 @pytest.mark.parametrize("name, emit", CASES)
 def test_bad_source_exits_2_with_one_coded_line(name, emit):

@@ -1,0 +1,6 @@
+// args: --context
+// nested powers report the inner (earlier) exponent first
+int main() {
+    [(m^10)^11] x = 1.0;
+    return 0;
+}

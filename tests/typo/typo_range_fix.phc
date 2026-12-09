@@ -1,0 +1,7 @@
+// args: --auto-fix
+// the fitting candidate is applied, then the range error of the same statement is reported
+int main() {
+    [m] dist = 1.0;
+    [m] d = dits + 99999999999999999999.0;
+    return 0;
+}

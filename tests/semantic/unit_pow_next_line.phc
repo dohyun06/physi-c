@@ -1,0 +1,7 @@
+// args: --context
+// the exponent on the next line is still pointed at exactly
+int main() {
+    [km^
+        10] a = 1.0;
+    return 0;
+}

@@ -1,0 +1,7 @@
+// args: --auto-fix
+// a typo and an out-of-range literal in one statement: the typo is fixed, then the range error is reported
+int main() {
+    int a = 1;
+    print(b + 99999999999999999999);
+    return 0;
+}

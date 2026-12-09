@@ -35,6 +35,7 @@ source → lexer_parser (Lark: tokens → parse tree → AST) → semantic → i
 - **dangling else**: `if` 뒤 `else`는 고전적인 shift/reduce 충돌이다. Lark LALR은 shift를 택하고, 그 결과 `else`가
   가장 가까운 `if`에 붙는다(C와 같음). `tests/parser/dangling_else`가 이를 확인한다.
 - **decimal 리터럴**: `.`이나 지수가 있으면 `DEC_LIT`, 아니면 `INT_LIT`. 리터럴 텍스트를 AST에 그대로 남긴다.
+  값의 범위(int 64비트, decimal 계수 64비트와 지수 ±999)는 렉서와 파서가 아니라 의미 분석이 검사한다(`SEM013`~`SEM015`).
   유효숫자는 "어떻게 썼는가"(`100.0` vs `100`)로 결정되므로 float로 바꾸면 정보가 사라진다.
 
 ## 3. AST (M1, `physic/ast_nodes.py`)
@@ -102,7 +103,7 @@ SyntaxError(line 2, col 12): expected ']' but found 'g'
   `1.00e2` → (100, 0), `100.` → (100, 0). 끝의 0까지 coef에 남기므로 마지막으로 쓴 자리가 항상 10^exp 자리다.
 - **유효숫자는 텍스트에서 정한다.** 앞의 0(소수점 위치만 정함)을 뺀 나머지 숫자 개수다. `0.050` → 2자리,
   `100.0` → 4자리. 0(`0.0`)은 관례상 1자리. float로 바꾼 뒤에는 `100.0`과 `100`이 구분되지 않는다.
-- **coef는 int64에 들어가야 한다.** 런타임 decimal이 int64 계수라서, 넘치면 `LexError: decimal literal has too many digits`.
+- **coef는 int64에 들어가야 한다.** 런타임 decimal이 int64 계수라서, 넘치면 의미 분석이 `SEM014 decimal literal has too many digits`를 낸다.
 - **표현: 유효숫자 "개수", 정확한 값은 EXACT = 무한대.** int, 단위 변환 계수, 미초기화 변수(0)는 정확한 값이다.
   무한대로 두면 곱셈·나눗셈 규칙 `min(a, b)`가 정확한 값을 자연히 무시한다(`d * 3` → `d_sf`). 명세에서 런타임 도우미가
   필요한 연산이 덧셈뿐이라는 점과도 맞는다.
@@ -564,10 +565,10 @@ argparse의 사용법 에러(`--precision=x`, 소스 없음)는 표준대로 종
 
 | 입력 | 원래 결과 | 수정 |
 |---|---|---|
-| `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `LexError: decimal literal exponent is out of range` |
+| `3.0e922337203685477580712` (퍼저가 찾음) | `decimal.InvalidOperation` (Python Decimal 지수 범위 밖) | 리터럴 지수(정규화 뒤) 절댓값 ≤ 999, 넘으면 `SEM015 decimal literal exponent is out of range`(의미 분석) |
 | 지수가 5000자리 | `int()` 자릿수 제한 `ValueError` | 지수 숫자열이 길면 `int()` 전에 범위 밖으로 판정 |
 | 앞에 0이 5000개인 int/decimal 리터럴 | `int()` 자릿수 제한 `ValueError` | 앞의 0을 떼고 변환(`_to_int`) |
-| `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UnitError: unit exponent must be at most 9` |
+| `[km^9999]`, `[km^99999999999]` | `ValueError` / 정확한 분수 거듭제곱에서 멈춤 | 단위 지수 ≤ 9, `UNIT007 unit exponent must be at most 9`(의미 분석의 단위 계산 `eval_unit`, `UNIT006`과 같은 곳) |
 | `[((((km)^9)^9)^9)^9]` (Codex 리뷰) | 지수 검사는 통과하지만 배율이 10^19683이 되어 `ValueError` | 단위 계산의 매 단계에서 배율 분자·분모를 1024비트 이하로 제한, `UnitError: unit scale is too large` |
 | `[m] xs[99999999999999]` | 코드 생성이 원소마다 채우기 명령을 만들다 멈춤, 큰 int 배열은 잘못된 asm | 배열 크기 1~100000(스택 프레임 8 MB 안), `TypeError: array size must be between 1 and 100000` |
 | 단항 `-` 5000개, 중첩 `if` 3000개 | `RecursionError` | `Error: program is nested too deeply` |
