@@ -9,6 +9,7 @@ import pytest
 
 from physic import toolchain
 from physic.cli import build_arg_parser, main, run_source
+from physic.errors import WARNINGS
 
 ROOT = Path(__file__).parent.parent
 DOC = (ROOT / "docs" / "errors.md").read_text(encoding="utf-8")
@@ -72,7 +73,7 @@ def test_documented_code_is_reachable(code, monkeypatch):
         full = body.startswith("int ") and "()" in body
         exit_code, err = compile_text(body if full else f"int main() {{\n    {body}\n    return 0;\n}}\n",
                                       "--no-interactive")
-    severity = "warning" if code.startswith("SF") else "error"
+    severity = "warning" if code.startswith("SF") or code in WARNINGS else "error"
     assert f"{severity}[{code}]: " in err
     assert exit_code == (0 if severity == "warning" else 2)
 

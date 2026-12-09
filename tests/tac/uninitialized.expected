@@ -11,3 +11,5 @@ func main
   print n
   print t sf=t_sf "s"
   return 0
+tests/tac/uninitialized.phc:5:9: warning[SEM016]: 't' may be used before it is assigned a value
+tests/tac/uninitialized.phc:6:11: warning[SEM016]: 'n' may be used before it is assigned a value

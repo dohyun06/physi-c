@@ -243,7 +243,7 @@ e2e 테스트(`tests/e2e/`, `test_spec_cases.py`의 `test_e2e`)는 Linux gcc나 
 | Opt | 명세 예제 | v, total 상수 폴딩, `_sf` 코드 제거 | `test_opt_example_folded` (`tests/opt/example_on`) |
 | E2E | 명세 예제 | `10.2 m/s` / `2.6e3 m` (off: `10.204081632653 m/s` / `2600.0 m`) | `test_e2e[example_on]`, `test_e2e[example_off]` |
 | 까다로운 경우 | `[km/h] a = 72.0; [m/s] b = a;` | 자동 변환, `20.0 m/s` | `test_e2e[kmh_to_ms]` |
-| 까다로운 경우 | `[J] e; [N*m] tq; e = tq;` | 허용(같은 차원, 알려진 한계) | `test_joule_equals_newton_metre_allowed`, `test_e2e[joule_newton_metre]` |
+| 까다로운 경우 | `[J] e; [N*m] tq; e = tq;` | 허용(같은 차원, 알려진 한계). `tq`를 값 없이 읽어서 `SEM016` 경고 | `test_joule_equals_newton_metre_allowed`, `test_e2e[joule_newton_metre]` |
 | 까다로운 경우 | `1.0 / 3.0`, `--sigfigs=off` | precision 5에서 `0.33333`, 기본 `0.33333333333333` | `test_e2e[third_precision5]`, `test_e2e[third_default]` |
 | 까다로운 경우 | `--precision=0`, `--precision=19` | `physic: error[DRV002]`, 종료 코드 2(툴체인 호출 전) | `test_precision_out_of_range[0]`, `test_precision_out_of_range[19]` |
 | 까다로운 경우 | 유효숫자가 바뀌는 루프 | 런타임 `sf_add`가 실제로 실행됨 | `test_precision_change_in_loop_keeps_sf_add`, `test_e2e[sf_changes_in_loop]` |

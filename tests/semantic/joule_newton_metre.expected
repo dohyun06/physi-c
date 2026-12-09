@@ -14,3 +14,4 @@ Program
             Return
               .value:
                 IntLit value=0 : int
+tests/semantic/joule_newton_metre.phc:4:9: warning[SEM016]: 'tq' may be used before it is assigned a value
