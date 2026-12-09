@@ -16,9 +16,6 @@ from . import checker
 MAX_DISTANCE = 2
 MAX_SHOWN = 8
 MAX_ROUNDS = 20
-# a too-large unit exponent leaves no type to test a unit candidate against, so it is not the candidate's fault
-# (literal range errors SEM013-015 are skipped altogether in a trial run, see checker.Checker)
-VALUE_ERRORS = {"UNIT007"}
 
 
 class Stop(Exception):
@@ -116,13 +113,14 @@ def _trial(pristine, fixes, error):
     """Check the AST with `fixes` applied. Returns None if it fits, else the reason it does not.
 
     It fits when checking succeeds or the first error is outside the statement that had the typo
-    (a later, unrelated error), is itself another typo, or is UNIT007 (VALUE_ERRORS): this candidate cannot be
-    blamed for any of those. Literal range errors are skipped in the trial, so the candidate's type errors show."""
+    (a later, unrelated error) or is itself another typo, which this candidate cannot be blamed for.
+    Literal range errors are skipped in the trial, so the candidate's own type errors show. Any other error in the
+    statement (e.g. UNIT007, which leaves no type to compare) means the fit cannot be confirmed: never auto-fixed."""
     try:
         checker.check(apply_fixes(pristine, fixes), trial=True)
         return None
     except CompileError as e:
-        if getattr(e, "typo", None) is not None or e.code in VALUE_ERRORS or not _same_stmt(e, error):
+        if getattr(e, "typo", None) is not None or not _same_stmt(e, error):
             return None
         return e.message
 
