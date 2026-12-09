@@ -78,7 +78,8 @@ def _execute(func, precision, sigfigs, out, stats=None):
     env = {}
     for name, v in func.vars.items():
         zero = Decimal(0) if v.kind == "dec" else 0
-        env[name] = zero if v.size is None else [v.init if v.kind == "int" else zero] * v.size
+        start = v.init if v.kind == "int" else zero
+        env[name] = start if v.size is None else [start] * v.size
 
     def val(op):
         if isinstance(op, T.IntConst):

@@ -1,0 +1,9 @@
+// a declaration that never runs leaves the exact 0: it must not cut the sum to 1 significant figure
+int main() {
+    if (0) [m] x = 1.;
+    print(x + 1.23);
+    [s] t;
+    if (0) t = 2.;
+    print(t + 4.567);
+    return 0;
+}

@@ -87,8 +87,8 @@ def run(func, precision):
     bs = cfg.blocks(code)
     if not bs:
         return func
-    # entry: every scalar starts at 0 (int 0, dec Decimal(0)), like the interpreter and codegen
-    entry = {n: T.DecConst(0, 0) if v.kind == "dec" else T.IntConst(0)
+    # entry: every scalar starts at its init (dec 0, int init: 0, or 99 for an sf slot), like interp and codegen
+    entry = {n: T.DecConst(0, 0) if v.kind == "dec" else T.IntConst(v.init)
              for n, v in func.vars.items() if v.size is None}
     ins_env = {0: entry}
     work = [0]

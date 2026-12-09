@@ -182,7 +182,7 @@ class VarInfo:
     kind: str                   # 'int' or 'dec'
     size: Optional[int] = None  # array length, None for scalars
     temp: bool = False
-    init: int = 0               # array fill value (xs_sf arrays start exact = 99)
+    init: int = 0               # starting value (sf slots of variables start exact = 99), int vars only
 
 
 @dataclass
@@ -244,7 +244,9 @@ class Lowering:
         sf = name + "_sf"
         if sf not in self.f.vars:
             info = self.f.vars[name]
-            self.f.vars[sf] = VarInfo("int", info.size, info.temp, SF_EXACT if info.size else 0)
+            # a variable whose declaration was skipped (if (0) [m] x = 1.;) still holds the exact 0,
+            # so its sf slot must start exact too, not 0; temps are always written before they are read
+            self.f.vars[sf] = VarInfo("int", info.size, info.temp, 0 if info.temp else SF_EXACT)
         return sf
 
     def declare(self, name, kind, size=None):

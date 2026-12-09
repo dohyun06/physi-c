@@ -98,10 +98,10 @@ class Codegen:
             self.emit(f"movl ${self.frame // 8}, %ecx")
             self.emit("rep stosq")
         for name, v in self.f.vars.items():
-            if v.size and v.init:
+            if v.init:
                 step = 16 if v.kind == "dec" else 8
-                self.out.append(f"        # fill {name}[{v.size}] with {v.init}")
-                for i in range(v.size):
+                self.out.append(f"        # fill {name}[{v.size or 1}] with {v.init}")
+                for i in range(v.size or 1):
                     self.emit(f"movq ${v.init}, {self.slots[name] + i * step}(%rbp)")
         self.out.append(f"        # --precision={self.precision}")
         self.emit(f"movq ${self.precision}, phc_precision(%rip)")
