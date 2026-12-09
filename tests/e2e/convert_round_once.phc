@@ -1,5 +1,5 @@
 // args: --precision=1 --sigfigs=off
-// a unit conversion rounds once, and a comparison never rounds the converted side
+// a unit conversion rounds once; a comparison converts its right side like subtraction (71 vs 70, 20 vs 20)
 int main() {
     [km/h] v = 3.0;
     [m/s] w = v;

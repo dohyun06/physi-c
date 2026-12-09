@@ -5,7 +5,7 @@ func main
   d = t1
   k = 0.1
   t2 = - d
-  t3 = k * 1000 (wide)
+  t3 = k * 1000
   ifFalse t2 > t3 goto L1
   t4 = - d
   print t4 "m"

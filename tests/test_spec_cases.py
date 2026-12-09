@@ -87,7 +87,7 @@ def test_typo_unknown_unit_candidates():
 
 def test_tac_unit_conversion():
     code, out, _ = compile_text(EXAMPLE, "--emit=tac")
-    assert code == 0 and "  t2 = trip * 1000 (wide)\n  t3 = d + t2\n" in out
+    assert code == 0 and "  t2 = trip * 1000\n  t3 = d + t2\n" in out
 
 
 def test_opt_example_folded():

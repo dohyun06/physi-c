@@ -13,7 +13,7 @@ func main
   t1_sf = min d_sf, t_sf
   v = t1
   v_sf = t1_sf
-  t2 = trip * 1000 (wide)
+  t2 = trip * 1000
   t3 = d + t2
   t3_sf = call sf_add(d, d_sf, t2, trip_sf, t3)
   total = t3

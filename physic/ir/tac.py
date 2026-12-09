@@ -62,8 +62,8 @@ class Bin:
     a: object
     b: object
     kind: str
-    # wide: computed at WIDE_PRECISION instead of --precision. A unit conversion multiplies by its numerator this
-    # way so the whole factor is rounded once, by the division that follows (or not at all in a comparison).
+    # wide: computed at WIDE_PRECISION instead of --precision. A unit conversion p/q (q > 1) multiplies by p this
+    # way so the whole factor is rounded once, by the division by q that follows.
     wide: bool = False
 
     def __str__(self):
@@ -368,15 +368,6 @@ class Lowering:
             self.emit(IfFalse(self.expr(cond), "!=", IntConst(0), label, "int"))
 
     def compare_operands(self, e):
-        if isinstance(e.left, A.Convert) or isinstance(e.right, A.Convert):
-            # compare without rounding a conversion: a < b*p/q  <=>  a*q < b*p (p, q > 0), both products wide
-            fl = e.left.factor if isinstance(e.left, A.Convert) else 1
-            fr = e.right.factor if isinstance(e.right, A.Convert) else 1
-            sides = []
-            for node, n in ((e.left, fl.numerator * fr.denominator), (e.right, fr.numerator * fl.denominator)):
-                inner = node.expr if isinstance(node, A.Convert) else node
-                sides.append(self.wide_mul(self.as_dec(self.expr(inner), inner), n, e))
-            return sides[0], sides[1], "dec"
         a, b = self.expr(e.left), self.expr(e.right)
         if is_dec(e.left) or is_dec(e.right):
             return self.as_dec(a, e.left), self.as_dec(b, e.right), "dec"
@@ -422,29 +413,25 @@ class Lowering:
         return t
 
     def expr_Convert(self, e):
-        # value * p/q: a wide multiply by the numerator, then one rounding by the division by the denominator
-        x = self.wide_mul(self.as_dec(self.expr(e.expr), e.expr), e.factor.numerator, e)
-        q = self.factor_const(e.factor.denominator, e)
-        if q.coef == 1:
-            return x
-        t = self.temp("dec")
-        self.emit(Bin(t, "/", x, q, "dec"))
-        return t
+        # value * p/q, rounded once to --precision: when q > 1 the multiply is wide and the division rounds
+        p, q = (self.factor_const(n, e) for n in (e.factor.numerator, e.factor.denominator))
+        x = self.as_dec(self.expr(e.expr), e.expr)
+        if p.coef != 1:
+            t = self.temp("dec")
+            self.emit(Bin(t, "*", x, p, "dec", wide=q.coef != 1))
+            x = t
+        if q.coef != 1:
+            t = self.temp("dec")
+            self.emit(Bin(t, "/", x, q, "dec"))
+            x = t
+        return x
 
     def factor_const(self, n, e):
         if n > 2**63 - 1:
             # the runtime keeps decimal coefficients in int64 (e.g. Gm^3 -> m^3 needs 10^27)
-            raise CompileError("UNIT008", f"unit conversion factor {e.factor if isinstance(e, A.Convert) else n} "
-                               "is too large for 64-bit decimals", e.line, e.col, max(e.end_col - e.col, 1))
+            raise CompileError("UNIT008", f"unit conversion factor {e.factor} is too large for 64-bit decimals",
+                               e.line, e.col, max(e.end_col - e.col, 1))
         return DecConst(n, 0)
-
-    def wide_mul(self, x, n, e):
-        c = self.factor_const(n, e)
-        if n == 1:
-            return x
-        t = self.temp("dec")
-        self.emit(Bin(t, "*", x, c, "dec", wide=True))
-        return t
 
     def expr_BinOp(self, e):
         if e.op in COMPARE:
