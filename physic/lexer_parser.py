@@ -69,12 +69,16 @@ def _unit_hint(tok, source):
     """`100m` / `100 m^2`: a unit written after a number. Returns a hint line, or None for any other error."""
     if tok.type != "NAME" or not split_symbol(str(tok)):
         return None
-    try:   # the grammar does not hand over the previous token, so lex again (error path only)
-        toks = list(_parser.lex(source))
-        k = next(i for i, t in enumerate(toks) if t.start_pos == tok.start_pos)
-    except Exception:
-        return None
-    if k == 0 or toks[k - 1].type not in ("INT_LIT", "DEC_LIT"):
+    # the grammar does not hand over the previous token, so lex again (error path only);
+    # a bad character later in the file must not cost the hint, so keep the tokens lexed before it
+    toks = []
+    try:
+        for t in _parser.lex(source):
+            toks.append(t)
+    except UnexpectedCharacters:
+        pass
+    k = next((i for i, t in enumerate(toks) if t.start_pos == tok.start_pos), None)
+    if not k or toks[k - 1].type not in ("INT_LIT", "DEC_LIT"):
         return None
     # inside an unclosed '[': a unit type (`[m/s^2 g`) or an array index (`xs[1 m]`), where a unit never belongs
     for b in range(k - 2, -1, -1):

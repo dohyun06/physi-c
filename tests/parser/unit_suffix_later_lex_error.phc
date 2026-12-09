@@ -1,0 +1,5 @@
+int main() {
+    [m] d = 2 km;
+    int x = 1$;
+    return 0;
+}
